@@ -16,7 +16,7 @@ Dann die Seite im Browser öffnen. Auf dem iPad: Teilen, dann «Zum Home-Bildsch
 
 ## Elternansicht
 
-Das Zahnrad lange drücken und `12 + 7` rechnen. Dort siehst du Genauigkeit pro Übung, Schwachstellen, Rennen und Zeit, kannst einen Schwerpunkt setzen und den Fortschritt sichern.
+Das Zahnrad lange drücken und `12 + 7` rechnen. Dort siehst du Genauigkeit pro Übung, Schwachstellen, Rennen und Zeit, kannst einen Schwerpunkt setzen und den Fortschritt sichern. Jede Strecke hat Stufen. Stufe 1 ist der bisherige Inhalt. Die nächste Stufe geht auf, wenn 7 der letzten 8 Aufgaben stimmen. In der Elternansicht lässt sich die Stufe auch von Hand setzen.
 
 ## Tests
 

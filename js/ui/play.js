@@ -2,6 +2,7 @@ import { el } from "./dom.js";
 import { pieceButton, staticPiece, rodsFigure, numberPad, itemGraphic, moneyText } from "./draw.js";
 import { canFill } from "../engine/mauern.js";
 import { formatMoney } from "../engine/geld.js";
+import { formatDecimalFrancs } from "../engine/ladder.js";
 
 const PRAISE = ["Stimmt!", "Genau!", "Super!", "Klasse!"];
 
@@ -55,7 +56,7 @@ function stopOffer(session, actions) {
 
 function taskPane(task, session, actions) {
   const pane = el("div", { class: "task-scroll" });
-  if (task.module !== "rechnen") pane.append(el("p", { class: "prompt" }, task.prompt));
+  if (task.module !== "rechnen" || task.type === "story") pane.append(el("p", { class: "prompt" }, task.prompt));
   pane.append(figure(task, session, actions));
   if (session.message) {
     pane.append(el("p", { class: `banner ${session.pendingOk ? "good" : session.phase === "next" ? "soft" : "bad"}`, "aria-live": "polite" }, session.message));
@@ -65,17 +66,19 @@ function taskPane(task, session, actions) {
 }
 
 function figure(task, session, actions) {
+  if (task.type === "story") return el("div");
   if (task.module === "rechnen") return equation(task, session);
   if (task.type === "wall") return wall(task, session, actions);
   if (task.type === "rods" || task.type === "rebundle") return rodsFigure(task.tens, task.ones);
   if (task.type === "pair" && task.module === "stellenwert") {
+    if (task.tens != null) return rodsFigure(task.tens, task.ones);
     return el("p", { class: "big-num" }, String(task.number));
   }
   if (task.type === "choice" && task.module === "stellenwert") return comparePlace(task, actions);
   if (task.type === "build") return buildFigure(task, session);
   if (task.type === "recognize") return el("div", { class: "coin-hero" }, staticPiece(task.pieceId));
   if (task.type === "count") return pile(task.pieces);
-  if (task.type === "pay") return el("p", { class: "big-num" }, moneyText(task.priceCents));
+  if (task.type === "pay") return el("p", { class: "big-num" }, task.priceText || moneyText(task.priceCents));
   if (task.type === "change") return changeFigure(task);
   if (task.type === "shop") return shopFigure(task, session, actions);
   if (task.type === "choice") return compareMoney(task, actions);
@@ -175,9 +178,9 @@ function changeFigure(task) {
   return el(
     "div",
     { class: "change-fig", "data-price-cents": task.priceCents, "data-paid-cents": task.paidCents },
-    el("p", { class: "sub" }, `Preis ${formatMoney(task.priceCents)}`),
+    el("p", { class: "sub" }, `Preis ${task.priceText || formatMoney(task.priceCents)}`),
     staticPiece(task.payPiece),
-    el("p", { class: "sub" }, `Du gibst ${formatMoney(task.paidCents)}`),
+    el("p", { class: "sub" }, `Du gibst ${task.paidText || formatMoney(task.paidCents)}`),
   );
 }
 
@@ -218,7 +221,7 @@ function shopFigure(task, session, actions) {
       },
       itemGraphic(item.id),
       el("span", { class: "item-name" }, item.name),
-      el("span", { class: "item-price" }, formatMoney(item.cents)),
+      el("span", { class: "item-price" }, item.priceText || formatMoney(item.cents)),
     )),
   );
 }
@@ -242,7 +245,7 @@ function dock(task, session, actions) {
     return box;
   }
   if (needsPair(task, session)) box.append(pairReadout(task, session, actions));
-  else if (task.module !== "rechnen" && task.type !== "wall") box.append(singleReadout(session, task));
+  else if (task.type === "story" || (task.module !== "rechnen" && task.type !== "wall")) box.append(singleReadout(session, task));
   box.append(numberPad(actions.key));
   return box;
 }
@@ -267,11 +270,16 @@ function coinDock(task, session, actions) {
     el(
       "div",
       { class: "till", "data-drop": "till" },
-      el("p", { class: "till-label" }, `In der Kasse: ${formatMoney(sumCents(session.till))}`),
+      el("p", { class: "till-label" }, `In der Kasse: ${showCents(sumCents(session.till), task)}`),
       el("div", { class: "till-coins" }, ...session.till.map((id, index) => pieceButton(id, () => actions.removeCoin(index), { till: true }))),
     ),
     el("button", { type: "button", class: "btn", "data-key": "ok", onClick: () => actions.key("ok") }, "Prüfen"),
   );
+}
+
+function showCents(cents, task) {
+  if ((task?.ladder || 1) > 1) return formatDecimalFrancs(cents);
+  return formatMoney(cents);
 }
 
 function sumCents(ids) {
@@ -337,6 +345,7 @@ function boardData(task, session) {
     "data-module": task.module,
     "data-skill": task.skill,
     "data-phase": session.phase,
+    "data-ladder": task.ladder || 1,
   };
   if (task.module === "rechnen") {
     data["data-op"] = task.op;

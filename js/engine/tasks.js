@@ -5,8 +5,9 @@ import { generateWall, checkBrick, hintWall, canFill, emptyCells } from "./mauer
 import { generateStellenwert, checkBuild } from "./stellenwert.js";
 import { checkGeld } from "./geld.js";
 import { generateGeld } from "./geld.js";
-import { levelOf, planSkills } from "./progress.js";
+import { levelOf, planSkills, activeLadder, weakestLevel } from "./progress.js";
 import { SKILLS } from "./skills.js";
+import { generateLadderTask } from "./ladder.js";
 
 let seq = 1;
 
@@ -21,17 +22,32 @@ export function generateTask(skillId, level, rng, opts = {}) {
   else throw new Error(`unknown module ${meta.module}`);
   task.id = `${skillId}-${seq++}`;
   task.race = Boolean(opts.race);
+  if (!task.ladder) task.ladder = 1;
+  return task;
+}
+
+function realize(progress, skillId, rng, opts) {
+  const meta = SKILLS[skillId];
+  const active = activeLadder(progress, meta.module);
+  const level = opts.index < Math.round(opts.count * 0.5) ? weakestLevel(progress, meta.module, active) : active;
+  if (level <= 1) return generateTask(skillId, levelOf(progress, skillId), rng, opts);
+  const task = generateLadderTask(meta.module, level, rng, { op: meta.op, race: opts.race });
+  task.id = `${task.skill}-${seq++}`;
+  task.race = Boolean(opts.race);
+  task.ladder = level;
   return task;
 }
 
 export function generateSession(progress, rng, opts = {}) {
-  const ids = planSkills(progress, rng, { ...opts, race: false, count: opts.count || 8 });
-  return ids.map((id) => generateTask(id, levelOf(progress, id), rng, { race: false }));
+  const count = opts.count || 8;
+  const ids = planSkills(progress, rng, { ...opts, race: false, count });
+  return ids.map((id, index) => realize(progress, id, rng, { race: false, index, count }));
 }
 
 export function generateRace(progress, moduleId, rng) {
-  const ids = planSkills(progress, rng, { module: moduleId, race: true, count: 10 });
-  return ids.map((id) => generateTask(id, levelOf(progress, id), rng, { race: true }));
+  const count = 10;
+  const ids = planSkills(progress, rng, { module: moduleId, race: true, count });
+  return ids.map((id, index) => realize(progress, id, rng, { race: true, index, count }));
 }
 
 export function parseWhole(raw) {

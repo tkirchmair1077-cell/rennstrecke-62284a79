@@ -1,6 +1,7 @@
 /** Progress model. Everything stays on the device; this module is pure. */
 
-import { SKILLS, skillsForModule } from "./skills.js";
+import { SKILLS, skillsForModule, MODULES } from "./skills.js";
+import { ladderMax } from "./ladder.js";
 
 export const WEAK_LINE = 0.75;
 export const PARENT_ANSWER = 19;
@@ -25,6 +26,10 @@ export function freshProgress(now = Date.now()) {
     lastBackupAt: null,
     rappenOn: false,
     rappenHide: false,
+    ladderReached: { rechnen: 1, mauern: 1, stellenwert: 1, geld: 1 },
+    ladderPin: {},
+    ladderLog: {},
+    lanes: {},
     createdAt: now,
   };
 }
@@ -76,6 +81,10 @@ export function sanitizeProgress(raw) {
   base.lastBackupAt = Number.isFinite(raw.lastBackupAt) ? raw.lastBackupAt : null;
   base.rappenOn = Boolean(raw.rappenOn);
   base.rappenHide = Boolean(raw.rappenHide);
+  base.ladderReached = sanitizeLadders(raw.ladderReached);
+  base.ladderPin = sanitizePins(raw.ladderPin);
+  base.ladderLog = sanitizeLog(raw.ladderLog);
+  base.lanes = sanitizeLanes(raw.lanes);
   base.createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : base.createdAt;
   for (const id of Object.keys(SKILLS)) {
     if (raw.skills && raw.skills[id]) base.skills[id] = sanitizeSkill(raw.skills[id]);
@@ -112,6 +121,137 @@ export function sanitizeProgress(raw) {
     }));
   }
   return base;
+}
+
+function sanitizeLadders(raw) {
+  const out = { rechnen: 1, mauern: 1, stellenwert: 1, geld: 1 };
+  if (!raw || typeof raw !== "object") return out;
+  for (const id of Object.keys(out)) out[id] = clampInt(raw[id], 1, ladderMax(id), 1);
+  return out;
+}
+
+function sanitizePins(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const id of ["rechnen", "mauern", "stellenwert", "geld"]) {
+    if (raw[id] == null || raw[id] === "") continue;
+    out[id] = clampInt(raw[id], 1, ladderMax(id), 1);
+  }
+  return out;
+}
+
+function sanitizeLog(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const id of ["rechnen", "mauern", "stellenwert", "geld"]) {
+    const bucket = raw[id];
+    if (!bucket || typeof bucket !== "object") continue;
+    out[id] = {};
+    for (const key of Object.keys(bucket)) {
+      const level = clampInt(Number(key), 1, ladderMax(id), 0);
+      if (!level) continue;
+      const cell = bucket[key];
+      const recent = Array.isArray(cell?.recent) ? cell.recent.filter((x) => typeof x === "boolean").slice(-8) : [];
+      out[id][level] = {
+        recent,
+        seen: clampInt(cell?.seen, 0, 100000, recent.length),
+        correct: clampInt(cell?.correct, 0, 100000, recent.filter(Boolean).length),
+      };
+    }
+  }
+  return out;
+}
+
+function sanitizeLanes(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const key of Object.keys(raw)) {
+    const match = /^([a-z0-9-]+)@(\d+)$/.exec(key);
+    if (!match || !SKILLS[match[1]]) continue;
+    const cell = raw[key];
+    const recent = Array.isArray(cell?.recent) ? cell.recent.filter((x) => typeof x === "boolean").slice(-10) : [];
+    out[key] = {
+      recent,
+      seen: clampInt(cell?.seen, 0, 100000, recent.length),
+      correct: clampInt(cell?.correct, 0, 100000, 0),
+    };
+  }
+  return out;
+}
+
+export function activeLadder(progress, moduleId) {
+  const max = ladderMax(moduleId);
+  const pin = progress?.ladderPin?.[moduleId];
+  if (Number.isInteger(pin)) return Math.min(max, Math.max(1, pin));
+  let reached = progress?.ladderReached?.[moduleId] || 1;
+  if (moduleId === "geld" && rappenUnlocked(progress)) reached = Math.max(reached, 2);
+  return Math.min(max, Math.max(1, reached));
+}
+
+export function setLadder(progress, moduleId, level) {
+  const next = clampInt(level, 1, ladderMax(moduleId), 1);
+  progress.ladderPin = progress.ladderPin || {};
+  progress.ladderPin[moduleId] = next;
+  return next;
+}
+
+export function clearLadderPin(progress, moduleId) {
+  if (progress.ladderPin) delete progress.ladderPin[moduleId];
+}
+
+export function isWeakAt(progress, skillId, ladder) {
+  if (!ladder || ladder <= 1) return isWeak(progress, skillId);
+  const lane = progress.lanes?.[`${skillId}@${ladder}`];
+  if (!lane || lane.seen < 4 || !lane.recent.length) return false;
+  return lane.recent.filter(Boolean).length / lane.recent.length < WEAK_LINE;
+}
+
+export function levelStat(progress, moduleId, level) {
+  return progress.ladderLog?.[moduleId]?.[level] || progress.ladderLog?.[moduleId]?.[String(level)] || null;
+}
+
+export function weakestLevel(progress, moduleId, active) {
+  let best = active;
+  let bestAcc = 1;
+  for (let level = 1; level <= active; level++) {
+    const stat = levelStat(progress, moduleId, level);
+    if (!stat || stat.seen < 4 || !stat.recent.length) continue;
+    const acc = stat.recent.filter(Boolean).length / stat.recent.length;
+    if (acc < WEAK_LINE && acc < bestAcc) {
+      best = level;
+      bestAcc = acc;
+    }
+  }
+  return best;
+}
+
+function logLadder(progress, moduleId, level, correct) {
+  if (!MODULES.some((mod) => mod.id === moduleId)) return;
+  progress.ladderLog = progress.ladderLog || {};
+  progress.ladderLog[moduleId] = progress.ladderLog[moduleId] || {};
+  const cell = progress.ladderLog[moduleId][level] || { recent: [], seen: 0, correct: 0 };
+  cell.seen += 1;
+  if (correct) cell.correct += 1;
+  cell.recent.push(Boolean(correct));
+  if (cell.recent.length > 8) cell.recent.shift();
+  progress.ladderLog[moduleId][level] = cell;
+  const pin = progress.ladderPin?.[moduleId];
+  const reached = progress.ladderReached?.[moduleId] || 1;
+  if (Number.isInteger(pin)) return;
+  if (level === reached && cell.recent.length === 8 && cell.recent.filter(Boolean).length >= 7 && reached < ladderMax(moduleId)) {
+    progress.ladderReached[moduleId] = reached + 1;
+  }
+}
+
+function logLane(progress, skillId, level, correct) {
+  progress.lanes = progress.lanes || {};
+  const key = `${skillId}@${level}`;
+  const lane = progress.lanes[key] || { recent: [], seen: 0, correct: 0 };
+  lane.seen += 1;
+  if (correct) lane.correct += 1;
+  lane.recent.push(Boolean(correct));
+  if (lane.recent.length > 10) lane.recent.shift();
+  progress.lanes[key] = lane;
 }
 
 export function ensureSkill(progress, skillId) {
@@ -262,7 +402,33 @@ function ensureFromTail(list, rng, weakZone, pred, replacements, min) {
   }
 }
 
-export function noteAnswer(progress, skillId, correct, ms) {
+function awardPoints(progress, correct) {
+  let points = 0;
+  if (correct) {
+    progress.streak += 1;
+    points = 10;
+    if (progress.streak % 3 === 0) points += 5;
+  } else {
+    progress.streak = 0;
+    points = 2;
+  }
+  progress.points += points;
+  if (progress.streak > progress.bestStreak) progress.bestStreak = progress.streak;
+  return { levelChange: 0, points, jerseys: [], streak: progress.streak };
+}
+
+export function noteAnswer(progress, skillId, correct, ms, meta) {
+  const ladder = Number(meta?.ladder) || 0;
+  const moduleId = meta?.module || SKILLS[skillId]?.module;
+  if (ladder > 1) {
+    const state = ensureSkill(progress, skillId);
+    const capped = Math.max(0, Math.min(ms || 0, 180000));
+    state.timeMs += capped;
+    progress.totalMs += capped;
+    logLane(progress, skillId, ladder, correct);
+    logLadder(progress, moduleId, ladder, correct);
+    return awardPoints(progress, correct);
+  }
   const state = ensureSkill(progress, skillId);
   const gained = [];
   state.seen += 1;
@@ -294,17 +460,10 @@ export function noteAnswer(progress, skillId, correct, ms) {
     levelChange = -1;
   }
 
-  let points = 0;
-  if (correct) {
-    progress.streak += 1;
-    points = 10;
-    if (progress.streak % 3 === 0) points += 5;
-  } else {
-    progress.streak = 0;
-    points = 2;
-  }
-  progress.points += points;
-  if (progress.streak > progress.bestStreak) progress.bestStreak = progress.streak;
+  const awarded = awardPoints(progress, correct);
+  const points = awarded.points;
+
+  if (ladder === 1 && moduleId) logLadder(progress, moduleId, 1, correct);
 
   if (levelChange > 0 && SKILLS[skillId]?.weakSeed && !progress.jerseys.includes("climber")) {
     progress.jerseys.push("climber");

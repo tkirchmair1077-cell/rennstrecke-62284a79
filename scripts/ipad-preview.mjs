@@ -456,6 +456,77 @@ async function main() {
     if (!weak.includes("Rennen")) note("parent missing races");
     await page.click("[data-action='back'], .iconbtn");
 
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem("rennstrecke-progress-v1") || "{}");
+      raw.ladderPin = { rechnen: 7, mauern: 3, stellenwert: 1, geld: 3 };
+      raw.ladderReached = { rechnen: 1, mauern: 1, stellenwert: 1, geld: 1 };
+      localStorage.setItem("rennstrecke-progress-v1", JSON.stringify(raw));
+    });
+    await page.setViewport({ width: 820, height: 1180, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    await page.goto("http://127.0.0.1:8765/", { waitUntil: "networkidle0" });
+    await page.waitForSelector(".hello");
+
+    let wallShot = false;
+    for (let i = 0; i < 6 && !wallShot; i++) {
+      await openStage(page, "mauern");
+      await page.click("[data-action='train']");
+      await page.waitForSelector(".wall");
+      const info = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll(".brick")].map((node) => Number(node.dataset.row));
+        const max = Math.max(...rows);
+        const baseOpen = [...document.querySelectorAll(".brick.open")].some((node) => Number(node.dataset.row) === max);
+        return { ladder: document.getElementById("board").dataset.ladder, baseOpen };
+      });
+      console.log("ladder wall", info);
+      if (info.ladder === "3" && info.baseOpen) {
+        await snap(page, "wall-minus-portrait");
+        await checkLayout("minus wall");
+        wallShot = true;
+      }
+      await page.click("[data-action='stop']");
+    }
+    if (!wallShot) note("no subtraction wall");
+
+    let gapShot = false;
+    for (let i = 0; i < 8 && !gapShot; i++) {
+      await openStage(page, "rechnen");
+      await page.click("[data-action='train']");
+      await page.waitForSelector("#board");
+      const info = await page.evaluate(() => ({
+        op: document.getElementById("board").dataset.op || "",
+        text: document.querySelector(".eq")?.textContent || "",
+        ladder: document.getElementById("board").dataset.ladder,
+      }));
+      console.log("ladder gap", info.ladder, info.op, info.text);
+      if (info.ladder === "7" && info.op === "-" && info.text.includes("?")) {
+        await snap(page, "missing-sub-portrait");
+        await checkLayout("missing sub");
+        gapShot = true;
+      }
+      await page.click("[data-action='stop']");
+    }
+    if (!gapShot) note("no missing subtraction");
+
+    let changeShot = false;
+    for (let i = 0; i < 8 && !changeShot; i++) {
+      await openStage(page, "geld");
+      await page.click("[data-action='train']");
+      await page.waitForSelector("#board");
+      const info = await page.evaluate(() => ({
+        type: document.getElementById("board").dataset.taskType,
+        text: document.querySelector(".prompt")?.textContent || "",
+        ladder: document.getElementById("board").dataset.ladder,
+      }));
+      console.log("ladder geld", info.ladder, info.type, info.text);
+      if (info.type === "change" && /Fr\. \d+\.\d{2}/.test(info.text)) {
+        await snap(page, "rappen-change-portrait");
+        await checkLayout("rappen change");
+        changeShot = true;
+      }
+      await page.click("[data-action='stop']");
+    }
+    if (!changeShot) note("no rappen change");
+
     await page.goto("http://127.0.0.1:8765/", { waitUntil: "networkidle0" });
     await page.waitForSelector(".hello");
     const swReady = await page.evaluate(async () => {

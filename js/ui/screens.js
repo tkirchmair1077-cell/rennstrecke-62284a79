@@ -10,8 +10,11 @@ import {
   todayMs,
   backupDue,
   rappenUnlocked,
+  activeLadder,
+  levelStat,
   PARENT_ANSWER,
 } from "../engine/progress.js";
+import { ladderInfo, ladderMax } from "../engine/ladder.js";
 import { formatMinutes, formatAccuracy, formatWhen, medalLabel, jerseyLabel, helmetLabel } from "../engine/format.js";
 
 export function renderHome(state, actions) {
@@ -92,6 +95,7 @@ function station(mod, progress, recommend, actions) {
           recommend === mod.id ? el("span", { class: "pill" }, "Start hier") : null,
           weak && recommend !== mod.id ? el("span", { class: "pill alt" }, "Üben") : null,
           medal ? el("span", { class: `pill medal ${medal}` }, medalLabel(medal)) : null,
+          activeLadder(progress, mod.id) > 1 ? el("span", { class: "pill alt" }, `Stufe ${activeLadder(progress, mod.id)}`) : null,
         ),
       ),
     ),
@@ -118,6 +122,7 @@ export function renderStage(state, actions) {
       { class: "screen" },
       el("h1", {}, mod.title),
       el("p", { class: "lead" }, mod.blurb),
+      ladderLine(mod.id, progress),
       mod.id === "geld"
         ? el("p", { class: "sub" }, rappen
           ? "Franken (Fr., CHF) und Rappen (Rp.) sind beide dabei. 1 Fr. = 100 Rp."
@@ -222,11 +227,40 @@ export function renderParent(state, actions) {
       ),
       el("input", { type: "file", accept: "application/json", id: "import-file", hidden: true, onChange: actions.importFile }),
       state.parentMessage ? el("p", { class: "banner soft", "aria-live": "polite" }, state.parentMessage) : null,
+      el("h2", {}, "Stufen"),
+      el("p", { class: "sub" }, "Die nächste Stufe geht auf, wenn 7 von den letzten 8 Aufgaben an der aktuellen Stufe stimmen. Hier kannst du die Stufe auch selbst setzen."),
+      ...MODULES.map((mod) => ladderCard(mod, progress, actions)),
       el("h2", {}, "Schalter"),
       el("button", { type: "button", class: "btn secondary", onClick: actions.toggleSound }, progress.sound ? "Ton aus" : "Ton an"),
       el("button", { type: "button", class: "btn secondary", onClick: actions.toggleRappen }, rappenUnlocked(progress) && !progress.rappenHide ? "Rappen ausblenden" : "Rappen freischalten"),
       el("p", { class: "sub" }, "Eine Trainingsrunde dauert etwa 5 bis 10 Minuten. Ergebnis im Rennen: 9–10 Gold, 7–8 Silber, 5–6 Bronze."),
       el("button", { type: "button", class: "btn quiet danger", onClick: actions.resetAsk }, state.resetArmed ? "Wirklich löschen" : "Fortschritt löschen"),
+    ),
+  );
+}
+
+function ladderLine(moduleId, progress) {
+  const step = ladderInfo(moduleId, activeLadder(progress, moduleId));
+  return el("p", { class: "sub" }, `Stufe ${step.level} von ${ladderMax(moduleId)} · ${step.name}. ${step.blurb}`);
+}
+
+function ladderCard(mod, progress, actions) {
+  const level = activeLadder(progress, mod.id);
+  const step = ladderInfo(mod.id, level);
+  const pinned = Number.isInteger(progress.ladderPin?.[mod.id]);
+  const stat = levelStat(progress, mod.id, level);
+  const recent = stat?.recent?.length ? `${stat.recent.filter(Boolean).length} von ${stat.recent.length} zuletzt` : "noch wenig geübt";
+  return el(
+    "article",
+    { class: "skill" },
+    el("h3", {}, `${mod.title}: Stufe ${level} · ${step.name}`),
+    el("p", { class: "sub" }, `${pinned ? "Fest gesetzt" : "Automatisch"}. ${recent}. ${step.blurb}`),
+    el(
+      "div",
+      { class: "btn-row" },
+      el("button", { type: "button", class: "btn secondary slim", "data-ladder": mod.id, "data-dir": "down", onClick: () => actions.nudgeLadder(mod.id, -1) }, "Tiefer"),
+      el("button", { type: "button", class: "btn secondary slim", "data-ladder": mod.id, "data-dir": "up", onClick: () => actions.nudgeLadder(mod.id, 1) }, "Höher"),
+      el("button", { type: "button", class: "btn secondary slim", "data-ladder": mod.id, "data-dir": "auto", onClick: () => actions.autoLadder(mod.id) }, "Automatisch"),
     ),
   );
 }
@@ -240,7 +274,7 @@ function skillRow(id, progress, actions) {
     "article",
     { class: `skill${weak ? " weak" : ""}` },
     el("h3", {}, meta.name),
-    el("p", { class: "sub" }, `${meta.lehrplan} · Stufe ${skill?.level || 1} · ${formatAccuracy(acc)} · ${skill?.seen || 0} Versuche · ${formatMinutes(skill?.timeMs || 0)}`),
+    el("p", { class: "sub" }, `${meta.lehrplan} · Schwierigkeit ${skill?.level || 1} · ${formatAccuracy(acc)} · ${skill?.seen || 0} Versuche · ${formatMinutes(skill?.timeMs || 0)}`),
     el("button", {
       type: "button",
       class: "btn secondary slim",

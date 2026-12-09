@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { makeRng } from "../js/engine/rng.js";
 import { SKILLS, MODULES } from "../js/engine/skills.js";
 import { crossesAdd, crossesSub, validArith, generateRechnen } from "../js/engine/rechnen.js";
-import { generateWall, wallOk, canFill, checkBrick, emptyCells } from "../js/engine/mauern.js";
+import { generateWall, wallOk, canFill, checkBrick, emptyCells, subtractionOf } from "../js/engine/mauern.js";
 import { canonical, valueOf, checkBuild, generateStellenwert, sameValue } from "../js/engine/stellenwert.js";
 import {
   moneyValue,
@@ -28,9 +28,14 @@ import {
   placeFor,
   rappenUnlocked,
   sanitizeProgress,
+  activeLadder,
+  setLadder,
+  clearLadderPin,
+  isWeakAt,
   helmetFor,
 } from "../js/engine/progress.js";
 import { generateTask, generateSession, generateRace, checkTask, checkWallBrick, parseWhole } from "../js/engine/tasks.js";
+import { generateLadderTask, generateSubtractionWall, formatDecimalFrancs } from "../js/engine/ladder.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -383,6 +388,114 @@ test("parseWhole rejects junk", () => {
   assert.equal(parseWhole("4 Fr."), null);
   assert.equal(parseWhole("-3"), null);
   assert.equal(parseWhole(12), 12);
+});
+
+test("missing-brick walls are solved with one subtraction of two numbers", () => {
+  for (let i = 0; i < 40; i++) {
+    const rng = makeRng(`subwall-${i}`);
+    const task = generateSubtractionWall(rng, {});
+    assert.equal(wallOk(task.grid), true);
+    assert.equal(task.ladder, 3);
+    const base = task.grid.length - 1;
+    const hiddenBase = task.given[base].some((given) => !given);
+    const hiddenUpper = task.given.slice(0, base).some((row) => row.some((given) => !given));
+    assert.equal(hiddenBase, true);
+    assert.equal(hiddenUpper, true);
+    const filled = task.grid.map((row) => row.map(() => false));
+    let guard = 0;
+    while (emptyCells(task, filled).length && guard < 20) {
+      const cell = emptyCells(task, filled).find(([r, c]) => canFill(task, filled, r, c));
+      assert.ok(cell, "wall must stay solvable");
+      const [r, c] = cell;
+      if (r === base) {
+        const sub = subtractionOf(task, r, c);
+        assert.ok(sub);
+        assert.equal(sub.parent - sub.sibling, task.grid[r][c]);
+        assert.equal(sub.answer, task.grid[r][c]);
+      } else {
+        assert.equal(task.grid[r][c], task.grid[r + 1][c] + task.grid[r + 1][c + 1]);
+      }
+      assert.equal(checkBrick(task, r, c, task.grid[r][c]), true);
+      filled[r][c] = true;
+      guard += 1;
+    }
+    assert.equal(emptyCells(task, filled).length, 0);
+  }
+});
+
+test("Fr. and Rp. change from 5, 10 or 20 francs", () => {
+  assert.equal(formatDecimalFrancs(350), "Fr. 3.50");
+  assert.equal(formatDecimalFrancs(500), "5 Fr.");
+  assert.equal(formatDecimalFrancs(80), "Fr. 0.80");
+  for (let i = 0; i < 30; i++) {
+    const rng = makeRng(`change-rp-${i}`);
+    const task = generateLadderTask("geld", 3, rng, { kind: "change" });
+    assert.ok([500, 1000, 2000].includes(task.paidCents));
+    assert.equal(task.priceCents % 5, 0);
+    assert.notEqual(task.priceCents % 100, 0);
+    assert.ok(task.priceCents < task.paidCents);
+    const change = changeCents(task.paidCents, task.priceCents);
+    assert.equal(task.answerA * 100 + task.answerB, change);
+    assert.equal(checkGeld(task, { a: task.answerA, b: task.answerB }), true);
+    assert.equal(checkGeld(task, { a: task.answerA, b: (task.answerB + 5) % 100 }), false);
+    assert.match(task.prompt, /Fr\. \d+\.\d{2}/);
+    assert.match(task.prompt, /mit (5|10|20) Fr/);
+    assert.equal(/ß/.test(task.prompt), false);
+    const shop = generateLadderTask("geld", 3, rng, { kind: "shop" });
+    const affordable = shop.items.filter((item) => item.cents <= shop.budgetCents);
+    assert.ok(affordable.length >= 1);
+    assert.ok(shop.items.some((item) => item.cents > shop.budgetCents));
+    assert.ok(affordable.every((item) => item.cents % 5 === 0 && item.cents % 100 !== 0));
+    const pay = generateLadderTask("geld", 2, rng, { kind: "pay" });
+    assert.equal(pay.priceCents % 5, 0);
+    assert.notEqual(pay.priceCents % 100, 0);
+    assert.equal(moneyValue(pay.solution), pay.priceCents);
+    assert.equal(checkGeld(pay, { coins: pay.solution }), true);
+  }
+});
+
+test("ladder unlocks on 7 of the last 8 and can be pinned", () => {
+  const progress = freshProgress();
+  assert.equal(activeLadder(progress, "rechnen"), 1);
+  for (let i = 0; i < 7; i++) noteAnswer(progress, "add-nocross", true, 200, { ladder: 1, module: "rechnen" });
+  assert.equal(activeLadder(progress, "rechnen"), 1);
+  noteAnswer(progress, "add-nocross", true, 200, { ladder: 1, module: "rechnen" });
+  assert.equal(activeLadder(progress, "rechnen"), 2);
+  setLadder(progress, "rechnen", 7);
+  assert.equal(activeLadder(progress, "rechnen"), 7);
+  for (let i = 0; i < 8; i++) noteAnswer(progress, "sub-cross", true, 200, { ladder: 2, module: "rechnen" });
+  assert.equal(activeLadder(progress, "rechnen"), 7);
+  clearLadderPin(progress, "rechnen");
+  assert.equal(activeLadder(progress, "rechnen"), 2);
+  for (let i = 0; i < 4; i++) noteAnswer(progress, "add-tens", false, 200, { ladder: 2, module: "rechnen" });
+  assert.equal(isWeakAt(progress, "add-tens", 2), true);
+  assert.equal(isWeak(progress, "add-tens"), false);
+});
+
+test("higher rungs keep two-number sums and subtraction gaps", () => {
+  for (let i = 0; i < 20; i++) {
+    const rng = makeRng(`gap-${i}`);
+    const task = generateLadderTask("rechnen", 7, rng, { op: "sub" });
+    assert.equal(task.blank, "b");
+    assert.equal(task.op, "-");
+    assert.equal(task.operands.length, 2);
+    assert.equal(task.a - task.answer, task.result);
+    assert.ok(task.a >= 40);
+    assert.match(task.prompt, /− \? =/);
+    assert.equal(checkTask(task, { value: String(task.answer) }), true);
+    assert.equal(checkTask(task, { value: String(task.answer + 1) }), false);
+    const story = generateLadderTask("rechnen", 8, rng, { op: "add" });
+    assert.equal(story.type, "story");
+    assert.equal(story.operands.length, 2);
+    assert.equal(story.a + story.b, story.result);
+    assert.equal(/ß/.test(story.prompt), false);
+    assert.equal(checkTask(story, { value: String(story.result) }), true);
+  }
+  const progress = freshProgress();
+  progress.ladderReached.mauern = 3;
+  const walls = generateSession(progress, makeRng(4), { module: "mauern", count: 6 });
+  assert.ok(walls.every((task) => task.ladder === 3 && task.type === "wall"));
+  assert.ok(walls.every((task) => task.given[task.grid.length - 1].includes(false)));
 });
 
 test("no eszett and no personal names in the app source", () => {

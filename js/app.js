@@ -9,6 +9,9 @@ import {
   PARENT_ANSWER,
   cleanName,
   rappenUnlocked,
+  activeLadder,
+  setLadder,
+  clearLadderPin,
 } from "./engine/progress.js";
 import { generateRace, generateSession, checkTask, checkWallBrick, hintFor, canFill, emptyCells } from "./engine/tasks.js";
 import { loadProgress, saveProgress, downloadBackup, readBackupText } from "./storage.js";
@@ -61,6 +64,8 @@ const actions = {
   togglePin,
   toggleRappen,
   resetAsk,
+  nudgeLadder,
+  autoLadder,
 };
 
 function draw() {
@@ -453,7 +458,10 @@ function commitCurrent() {
   session.committed = true;
   const task = current();
   const ms = Date.now() - session.taskStartedAt;
-  noteAnswer(state.progress, task.skill, Boolean(session.pendingOk), ms);
+  noteAnswer(state.progress, task.skill, Boolean(session.pendingOk), ms, {
+    ladder: task.ladder || 1,
+    module: task.module,
+  });
   if (session.pendingOk) session.correct += 1;
   save();
 }
@@ -674,6 +682,21 @@ function togglePin(id) {
   const skill = ensureSkill(state.progress, id);
   skill.pinned = !skill.pinned;
   save();
+  draw();
+}
+
+function nudgeLadder(moduleId, delta) {
+  const current = activeLadder(state.progress, moduleId);
+  setLadder(state.progress, moduleId, current + delta);
+  save();
+  state.parentMessage = "Stufe gesetzt. Automatisch hebt sie erst wieder, wenn du «Automatisch» tippst.";
+  draw();
+}
+
+function autoLadder(moduleId) {
+  clearLadderPin(state.progress, moduleId);
+  save();
+  state.parentMessage = "Die Stufe folgt wieder der Übung.";
   draw();
 }
 

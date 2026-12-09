@@ -93,10 +93,42 @@ export function supportsKnown(task, filled, r, c) {
   return Boolean(left && right);
 }
 
+function knownCell(task, filled, r, c) {
+  return Boolean(task.given[r]?.[c] || filled?.[r]?.[c]);
+}
+
+/** Missing lower brick: parent minus the known neighbour. Two numbers only. */
+export function subtractionOf(task, r, c) {
+  if (!task?.grid || r <= 0) return null;
+  const row = task.grid[r];
+  if (c + 1 < row.length && c < task.grid[r - 1].length) {
+    const parent = task.grid[r - 1][c];
+    const sibling = row[c + 1];
+    if (parent - sibling === row[c]) return { parent, sibling, answer: row[c] };
+  }
+  if (c > 0 && c - 1 < task.grid[r - 1].length) {
+    const parent = task.grid[r - 1][c - 1];
+    const sibling = row[c - 1];
+    if (parent - sibling === row[c]) return { parent, sibling, answer: row[c] };
+  }
+  return null;
+}
+
+export function subtractionReady(task, filled, r, c) {
+  if (r <= 0) return false;
+  const rowLen = task.grid[r].length;
+  if (c + 1 < rowLen && c < task.grid[r - 1].length && knownCell(task, filled, r - 1, c) && knownCell(task, filled, r, c + 1)) {
+    return true;
+  }
+  if (c > 0 && knownCell(task, filled, r - 1, c - 1) && knownCell(task, filled, r, c - 1)) return true;
+  return false;
+}
+
 export function canFill(task, filled, r, c) {
   if (task.given[r][c]) return false;
   if (filled[r]?.[c]) return false;
-  return supportsKnown(task, filled, r, c);
+  if (supportsKnown(task, filled, r, c)) return true;
+  return subtractionReady(task, filled, r, c);
 }
 
 export function checkBrick(task, r, c, value) {
@@ -114,6 +146,15 @@ export function emptyCells(task, filled) {
 }
 
 export function hintWall(task, r, c, depth) {
+  const below = r < task.grid.length - 1;
+  if (!below || !task.given[r + 1]?.[c] || !task.given[r + 1]?.[c + 1]) {
+    const sub = subtractionOf(task, r, c);
+    if (sub) {
+      if (depth >= 2) return `${sub.parent} − ${sub.sibling} = ${sub.answer}.`;
+      return "Der Stein oben minus der Nachbarstein.";
+    }
+  }
+  if (!below) return "Schau auf den Stein darüber und den Nachbarn.";
   const left = task.grid[r + 1][c];
   const right = task.grid[r + 1][c + 1];
   if (depth >= 2) return `${left} + ${right} = ${left + right}.`;
