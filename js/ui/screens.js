@@ -1,0 +1,294 @@
+import { el } from "./dom.js";
+import { riderSvg, numberPad, letterPad } from "./draw.js";
+import { MODULES, SKILLS, moduleById } from "../engine/skills.js";
+import {
+  displayName,
+  helmetFor,
+  isWeak,
+  accuracyOf,
+  recommendModule,
+  todayMs,
+  backupDue,
+  rappenUnlocked,
+  PARENT_ANSWER,
+} from "../engine/progress.js";
+import { formatMinutes, formatAccuracy, formatWhen, medalLabel, jerseyLabel, helmetLabel } from "../engine/format.js";
+
+export function renderHome(state, actions) {
+  const progress = state.progress;
+  const name = displayName(progress);
+  const recommend = recommendModule(progress);
+  const helmet = helmetFor(progress.points);
+  const jersey = progress.jerseys.includes("leader") ? "leader" : progress.jerseys.includes("climber") ? "climber" : "none";
+  return el(
+    "div",
+    { class: "shell" },
+    header(name, progress, actions),
+    el(
+      "main",
+      { class: "screen" },
+      el("p", { class: "hello" }, `Hallo, ${name}!`),
+      el("div", { class: "hero" }, riderSvg({ helmet, jersey, width: 120 }), el(
+        "div",
+        {},
+        el("p", { class: "points" }, `${progress.points} Punkte`),
+        el("p", { class: "sub" }, helmetLabel(helmet)),
+        progress.jerseys.length ? el("p", { class: "badges" }, ...progress.jerseys.map((id) => el("span", { class: "pill" }, jerseyLabel(id)))) : el("p", { class: "sub" }, "Sammle Trikots auf der Strecke."),
+      )),
+      todayMs(progress) >= 15 * 60 * 1000 ? el("p", { class: "banner soft" }, "Du hast heute schon eine Weile trainiert. Eine Pause tut gut.") : null,
+      el(
+        "button",
+        { type: "button", class: "btn train-btn", "data-action": "train-mix", onClick: () => actions.startTrain(null) },
+        "Heute trainieren",
+        el("span", { class: "btn-sub" }, "Etwa 5 bis 10 Minuten"),
+      ),
+      el("ol", { class: "trail" }, ...MODULES.map((mod) => station(mod, progress, recommend, actions))),
+      el("p", { class: "foot" }, "Dein Fortschritt bleibt auf diesem Gerät."),
+    ),
+  );
+}
+
+function header(name, progress, actions) {
+  return el(
+    "header",
+    { class: "top" },
+    el("p", { class: "brand" }, "Rennstrecke"),
+    el("div", { class: "top-gap" }),
+    el(
+      "button",
+      {
+        type: "button",
+        class: `iconbtn gear${backupDue(progress) ? " dot" : ""}`,
+        "data-action": "gear",
+        "aria-label": "Einstellungen",
+        onPointerdown: actions.gearDown,
+        onPointerup: actions.gearUp,
+        onPointercancel: actions.gearCancel,
+        onContextmenu: (event) => event.preventDefault(),
+      },
+      "⚙",
+    ),
+  );
+}
+
+function station(mod, progress, recommend, actions) {
+  const medal = progress.medals[mod.id];
+  const weak = Object.keys(SKILLS).some((id) => SKILLS[id].module === mod.id && !SKILLS[id].rappen && isWeak(progress, id));
+  return el(
+    "li",
+    {},
+    el(
+      "button",
+      { type: "button", class: "station", "data-stage": mod.id, onClick: () => actions.openStage(mod.id) },
+      el("span", { class: "km" }, mod.km),
+      el(
+        "span",
+        { class: "station-copy" },
+        el("span", { class: "station-title" }, mod.title),
+        el("span", { class: "station-sub" }, mod.short),
+        el(
+          "span",
+          { class: "station-tags" },
+          recommend === mod.id ? el("span", { class: "pill" }, "Start hier") : null,
+          weak && recommend !== mod.id ? el("span", { class: "pill alt" }, "Üben") : null,
+          medal ? el("span", { class: `pill medal ${medal}` }, medalLabel(medal)) : null,
+        ),
+      ),
+    ),
+  );
+}
+
+export function renderStage(state, actions) {
+  const mod = moduleById(state.stageId);
+  const progress = state.progress;
+  const medal = progress.medals[mod.id];
+  const rappen = mod.id === "geld" && rappenUnlocked(progress);
+  return el(
+    "div",
+    { class: "shell" },
+    el(
+      "header",
+      { class: "top" },
+      el("button", { type: "button", class: "iconbtn", "data-action": "back", onClick: actions.goHome, "aria-label": "Zurück" }, "Zurück"),
+      el("div", { class: "top-title" }, el("p", { class: "kicker" }, mod.lehrplan), el("p", { class: "progress-label" }, mod.title)),
+      el("span", { class: "clock" }, medal ? medalLabel(medal) : ""),
+    ),
+    el(
+      "main",
+      { class: "screen" },
+      el("h1", {}, mod.title),
+      el("p", { class: "lead" }, mod.blurb),
+      mod.id === "geld"
+        ? el("p", { class: "sub" }, rappen
+          ? "Franken (Fr., CHF) und Rappen (Rp.) sind beide dabei. 1 Fr. = 100 Rp."
+          : "Zuerst ganze Franken (Fr., CHF). Rappen (Rp.) kommen, wenn die Franken sitzen.")
+        : null,
+      mod.id === "mauern" ? el("p", { class: "sub" }, "Immer nur zwei Steine addieren. Der obere Stein ist ihre Summe.") : null,
+      el("button", { type: "button", class: "btn", "data-action": "train", onClick: () => actions.startTrain(mod.id) }, "Training"),
+      el("button", { type: "button", class: "btn btn-race", "data-action": "race", onClick: () => actions.startRace(mod.id) }, "Rennen", el("span", { class: "btn-sub" }, "10 Aufgaben, ohne Tipp")),
+    ),
+  );
+}
+
+export function renderSettings(state, actions) {
+  return el(
+    "div",
+    { class: "shell" },
+    el(
+      "header",
+      { class: "top" },
+      el("button", { type: "button", class: "iconbtn", onClick: actions.goHome, "aria-label": "Zurück" }, "Zurück"),
+      el("div", { class: "top-title" }, el("p", { class: "kicker" }, "Einstellungen")),
+    ),
+    el(
+      "main",
+      { class: "screen" },
+      el("h1", {}, "Dein Spitzname"),
+      el("p", { class: "sub" }, "Nur auf diesem Gerät. Leer lassen heisst: Fahrer."),
+      el("p", { class: "plate", "aria-live": "polite" }, state.nickDraft || "Fahrer"),
+      letterPad(actions.nickKey),
+      el(
+        "button",
+        { type: "button", class: "btn secondary", onClick: actions.toggleSound },
+        state.progress.sound ? "Ton ist an" : "Ton ist aus",
+      ),
+      el("p", { class: "sub" }, "Zum Home-Bildschirm: Teilen antippen, dann «Zum Home-Bildschirm». So bleibt der Fortschritt besser erhalten."),
+      el("button", { type: "button", class: "btn", onClick: actions.saveSettings }, "Fertig"),
+    ),
+  );
+}
+
+export function renderGate(state, actions) {
+  return el(
+    "div",
+    { class: "shell" },
+    el(
+      "header",
+      { class: "top" },
+      el("button", { type: "button", class: "iconbtn", onClick: actions.goHome, "aria-label": "Zurück" }, "Zurück"),
+      el("div", { class: "top-title" }, el("p", { class: "kicker" }, "Für Erwachsene")),
+    ),
+    el(
+      "main",
+      { class: "screen" },
+      el("h1", {}, "Was gibt 12 + 7?"),
+      el("p", { class: "eq" }, "12 + 7 = ", el("span", { class: "blank hot" }, state.gateDraft || "?")),
+      state.gateMessage ? el("p", { class: "banner bad" }, state.gateMessage) : null,
+      numberPad(actions.gateKey),
+    ),
+  );
+}
+
+export function renderParent(state, actions) {
+  const progress = state.progress;
+  const weak = Object.keys(SKILLS).filter((id) => isWeak(progress, id));
+  const order = Object.keys(SKILLS);
+  return el(
+    "div",
+    { class: "shell parent" },
+    el(
+      "header",
+      { class: "top" },
+      el("button", { type: "button", class: "iconbtn", onClick: actions.goHome, "aria-label": "Zurück" }, "Zurück"),
+      el("div", { class: "top-title" }, el("p", { class: "kicker" }, "Elternübersicht")),
+      el("span", { class: "clock" }, formatMinutes(todayMs(progress))),
+    ),
+    el(
+      "main",
+      { class: "screen" },
+      el("h1", {}, "Auf diesem Gerät"),
+      el("p", { class: "sub" }, `Spitzname: ${displayName(progress)}. Heute ${formatMinutes(todayMs(progress))}, gesamt ${formatMinutes(progress.totalMs)}.`),
+      backupDue(progress)
+        ? el("p", { class: "banner soft" }, "Bitte den Fortschritt sichern. Safari kann Daten nach 7 Tagen ohne Besuch löschen. Eine App auf dem Home-Bildschirm ist davon ausgenommen.")
+        : el("p", { class: "sub" }, progress.lastBackupAt ? `Letzte Sicherung: ${formatWhen(progress.lastBackupAt)}.` : "Noch keine Sicherung."),
+      el("h2", {}, "Schwachstellen"),
+      weak.length
+        ? el("ul", { class: "plain" }, ...weak.map((id) => el("li", {}, `${SKILLS[id].name} (${formatAccuracy(accuracyOf(progress.skills[id]))})`)))
+        : el("p", { class: "sub" }, "Noch keine klare Schwachstelle, oder es wurde wenig geübt."),
+      el("h2", {}, "Übungen"),
+      ...order.map((id) => skillRow(id, progress, actions)),
+      el("h2", {}, "Rennen"),
+      progress.tests.length
+        ? el("ul", { class: "plain" }, ...progress.tests.slice().reverse().map((t) => el(
+          "li",
+          {},
+          `${formatWhen(t.at)} · ${moduleById(t.module)?.title || t.module}: ${t.correct} von ${t.total}, ${medalLabel(t.medal)}`,
+        )))
+        : el("p", { class: "sub" }, "Noch kein Rennen."),
+      el("h2", {}, "Sicherung"),
+      el("div", { class: "btn-row" },
+        el("button", { type: "button", class: "btn", onClick: actions.exportBackup }, "Sichern"),
+        el("button", { type: "button", class: "btn secondary", onClick: actions.pickImport }, "Laden"),
+      ),
+      el("input", { type: "file", accept: "application/json", id: "import-file", hidden: true, onChange: actions.importFile }),
+      state.parentMessage ? el("p", { class: "banner soft", "aria-live": "polite" }, state.parentMessage) : null,
+      el("h2", {}, "Schalter"),
+      el("button", { type: "button", class: "btn secondary", onClick: actions.toggleSound }, progress.sound ? "Ton aus" : "Ton an"),
+      el("button", { type: "button", class: "btn secondary", onClick: actions.toggleRappen }, rappenUnlocked(progress) && !progress.rappenHide ? "Rappen ausblenden" : "Rappen freischalten"),
+      el("p", { class: "sub" }, "Eine Trainingsrunde dauert etwa 5 bis 10 Minuten. Ergebnis im Rennen: 9–10 Gold, 7–8 Silber, 5–6 Bronze."),
+      el("button", { type: "button", class: "btn quiet danger", onClick: actions.resetAsk }, state.resetArmed ? "Wirklich löschen" : "Fortschritt löschen"),
+    ),
+  );
+}
+
+function skillRow(id, progress, actions) {
+  const meta = SKILLS[id];
+  const skill = progress.skills[id];
+  const acc = accuracyOf(skill);
+  const weak = isWeak(progress, id);
+  return el(
+    "article",
+    { class: `skill${weak ? " weak" : ""}` },
+    el("h3", {}, meta.name),
+    el("p", { class: "sub" }, `${meta.lehrplan} · Stufe ${skill?.level || 1} · ${formatAccuracy(acc)} · ${skill?.seen || 0} Versuche · ${formatMinutes(skill?.timeMs || 0)}`),
+    el("button", {
+      type: "button",
+      class: "btn secondary slim",
+      onClick: () => actions.togglePin(id),
+    }, skill?.pinned ? "Schwerpunkt weg" : "Schwerpunkt"),
+  );
+}
+
+export function renderFinish(state, actions) {
+  const finish = state.finish;
+  const mod = moduleById(finish.module);
+  const progress = state.progress;
+  const helmet = helmetFor(progress.points);
+  const jersey = progress.jerseys.includes("leader") ? "leader" : progress.jerseys.includes("climber") ? "climber" : "none";
+  const race = finish.mode === "race" && finish.podium;
+  const place = race ? finish.podium.place : 0;
+  return el(
+    "div",
+    { class: "shell" },
+    el("header", { class: "top" }, el("p", { class: "brand" }, race ? "Ziel" : "Runde geschafft")),
+    el(
+      "main",
+      { class: "screen finish" },
+      el("h1", {}, race ? finish.podium.label : "Ziel erreicht"),
+      el("p", { class: "lead" }, `${finish.correct} von ${finish.total} stimmen.${mod ? ` ${mod.title}.` : ""}`),
+      race && place > 0 ? podium(place, helmet, jersey) : el("div", { class: "finish-rider" }, riderSvg({ helmet, jersey, width: 180 })),
+      el("div", { class: "spacer" }),
+      race && place === 0 ? el("p", { class: "banner soft" }, "Ziel erreicht, weiter trainieren.") : null,
+      el("p", { class: "sub" }, `Du hast jetzt ${progress.points} Punkte. Mitmachen zählt.`),
+      progress.streak >= 3 ? el("p", { class: "sub" }, `Serie: ${progress.streak} richtig hintereinander.`) : null,
+      el("button", { type: "button", class: "btn", "data-action": "home", onClick: actions.goHome }, "Zur Strecke"),
+    ),
+  );
+}
+
+function podium(place, helmet, jersey) {
+  const step = (n, cls) => el(
+    "div",
+    { class: `step ${cls}` },
+    n === place ? el("div", { class: "on-step" }, riderSvg({ helmet, jersey, width: 110 })) : null,
+    el("span", {}, String(n)),
+  );
+  return el(
+    "div",
+    { class: "podium-wrap", "data-place": place },
+    el("div", { class: "confetti", "aria-hidden": "true" }, ...Array.from({ length: 16 }, (_, i) => el("i", { style: `--i:${i}` }))),
+    el("div", { class: "steps" }, step(2, "second"), step(1, "first"), step(3, "third")),
+  );
+}
+
+export { PARENT_ANSWER };

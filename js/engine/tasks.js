@@ -1,0 +1,100 @@
+/** Task facade: generate, check, hint. */
+
+import { generateRechnen, hintRechnen, validArith } from "./rechnen.js";
+import { generateWall, checkBrick, hintWall, canFill, emptyCells } from "./mauern.js";
+import { generateStellenwert, checkBuild } from "./stellenwert.js";
+import { checkGeld } from "./geld.js";
+import { generateGeld } from "./geld.js";
+import { levelOf, planSkills } from "./progress.js";
+import { SKILLS } from "./skills.js";
+
+let seq = 1;
+
+export function generateTask(skillId, level, rng, opts = {}) {
+  const meta = SKILLS[skillId];
+  if (!meta) throw new Error(`unknown skill ${skillId}`);
+  let task;
+  if (meta.module === "rechnen") task = generateRechnen(skillId, level, rng);
+  else if (meta.module === "mauern") task = generateWall(skillId, level, rng, { race: Boolean(opts.race) });
+  else if (meta.module === "stellenwert") task = generateStellenwert(skillId, level, rng);
+  else if (meta.module === "geld") task = generateGeld(skillId, level, rng);
+  else throw new Error(`unknown module ${meta.module}`);
+  task.id = `${skillId}-${seq++}`;
+  task.race = Boolean(opts.race);
+  return task;
+}
+
+export function generateSession(progress, rng, opts = {}) {
+  const ids = planSkills(progress, rng, { ...opts, race: false, count: opts.count || 8 });
+  return ids.map((id) => generateTask(id, levelOf(progress, id), rng, { race: false }));
+}
+
+export function generateRace(progress, moduleId, rng) {
+  const ids = planSkills(progress, rng, { module: moduleId, race: true, count: 10 });
+  return ids.map((id) => generateTask(id, levelOf(progress, id), rng, { race: true }));
+}
+
+export function parseWhole(raw) {
+  if (typeof raw === "number") return Number.isInteger(raw) ? raw : null;
+  const s = String(raw ?? "").trim();
+  if (!/^\d{1,4}$/.test(s)) return null;
+  return Number(s);
+}
+
+export function checkTask(task, input) {
+  if (!task || input == null) return false;
+  if (task.module === "rechnen") {
+    const n = parseWhole(input.value);
+    return n !== null && n === task.answer && validArith(task);
+  }
+  if (task.type === "wall") return false;
+  if (task.module === "stellenwert") return checkPlace(task, input);
+  if (task.module === "geld") return checkGeld(task, input);
+  return false;
+}
+
+function checkPlace(task, input) {
+  if (task.type === "rods" || task.type === "rebundle") {
+    return parseWhole(input.value) === task.answer;
+  }
+  if (task.type === "pair") {
+    return parseWhole(input.a) === task.answerA && parseWhole(input.b) === task.answerB;
+  }
+  if (task.type === "choice") return input.choice === task.answer;
+  if (task.type === "build") return checkBuild(task.target, Number(input.tens), Number(input.ones));
+  return false;
+}
+
+export function checkWallBrick(task, r, c, value) {
+  const n = parseWhole(value);
+  if (n === null) return false;
+  return checkBrick(task, r, c, n);
+}
+
+export function hintFor(task, depth, cell) {
+  if (!task || task.race) return "";
+  if (task.module === "rechnen") return hintRechnen(task, depth);
+  if (task.type === "wall" && cell) return hintWall(task, cell[0], cell[1], depth);
+  if (task.module === "stellenwert") {
+    if (depth >= 2 && task.type === "rods") return `Das ist ${task.answer}.`;
+    if (depth >= 2 && task.type === "pair") return `${task.answerA} Zehner und ${task.answerB} Einer.`;
+    if (depth >= 2 && task.type === "rebundle") {
+      return `10 Einer werden 1 Zehner. Die Zahl ist ${task.answer}. Das sind ${task.answerA} Zehner und ${task.answerB} Einer.`;
+    }
+    if (task.type === "build") return "10 Einerpunkte werden eine Zehnerstange. Einer bleiben unter 10.";
+    return "Eine Zehnerstange ist 10. Ein Punkt ist 1.";
+  }
+  if (task.module === "geld") {
+    if (depth >= 2 && task.type === "change" && task.unit === "fr") {
+      return `Rückgeld: ${task.answer} Fr.`;
+    }
+    if (depth >= 2 && task.type === "count" && task.unit === "fr") return `Zusammen ${task.answer} Fr.`;
+    if (depth >= 2 && task.type === "recognize") {
+      return task.unit === "fr" ? `Das sind ${task.answer} Fr.` : `Das sind ${task.answer} Rp.`;
+    }
+    return "Zähle langsam. 1 Fr. = 100 Rp. ½ Fr. = 50 Rp.";
+  }
+  return "";
+}
+
+export { canFill, emptyCells };

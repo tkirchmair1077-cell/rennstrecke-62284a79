@@ -1,0 +1,180 @@
+import { el, svg, bindPiece } from "./dom.js";
+import { pieceById, formatMoney } from "../engine/geld.js";
+
+const HELMETS = { green: "#3f7d4e", blue: "#2c6f9b", orange: "#e07a2f", gold: "#e6b325" };
+
+export function pieceGraphic(piece, size) {
+  if (piece.shape === "note") return noteGraphic(piece, size);
+  const d = size || piece.d;
+  const face = piece.inner || piece.fill;
+  return svg(
+    "svg",
+    { viewBox: "0 0 100 100", width: d, height: d, "aria-hidden": "true" },
+    svg("circle", { cx: 50, cy: 50, r: 48, fill: piece.edge }),
+    svg("circle", { cx: 50, cy: 50, r: 40, fill: face }),
+    piece.inner ? svg("circle", { cx: 50, cy: 50, r: 27, fill: piece.fill, stroke: piece.edge, "stroke-width": 3 }) : null,
+    svg("circle", { cx: 50, cy: 50, r: 40, fill: "none", stroke: "#1c1915", "stroke-width": 3 }),
+    svg("text", { x: 50, y: piece.unit === "Rp." ? 46 : 48, "text-anchor": "middle", "font-size": piece.short.length > 2 ? 22 : 28, "font-weight": 700, fill: "#1c1915" }, piece.short),
+    svg("text", { x: 50, y: 70, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: "#1c1915" }, piece.unit),
+  );
+}
+
+function noteGraphic(piece, size) {
+  const w = size ? Math.round(size * 1.7) : piece.w;
+  const h = size ? Math.round(size) : piece.h;
+  return svg(
+    "svg",
+    { viewBox: "0 0 160 90", width: w, height: h, "aria-hidden": "true" },
+    svg("rect", { x: 2, y: 2, width: 156, height: 86, rx: 10, fill: piece.fill, stroke: "#1c1915", "stroke-width": 3 }),
+    svg("polygon", { points: "18,70 40,38 55,70", fill: piece.edge }),
+    svg("polygon", { points: "40,70 68,28 96,70", fill: "#1e3d32" }),
+    svg("circle", { cx: 128, cy: 30, r: 8, fill: "#ffd24a", stroke: "#1c1915", "stroke-width": 2 }),
+    svg("text", { x: 112, y: 68, "font-size": 28, "font-weight": 700, fill: "#1c1915" }, piece.short),
+    svg("text", { x: 18, y: 24, "font-size": 14, "font-weight": 700, fill: "#1c1915" }, "Fr."),
+  );
+}
+
+export function pieceButton(id, onPlace, { till = false } = {}) {
+  const piece = pieceById(id);
+  const btn = el("button", {
+    type: "button",
+    class: till ? "piece-btn in-till" : "piece-btn",
+    "data-piece": id,
+    "data-bank": till ? null : "1",
+    "data-till": till ? "1" : null,
+    "aria-label": till ? `${piece.label} zurücklegen` : `${piece.label} in die Kasse`,
+  });
+  btn.append(pieceGraphic(piece));
+  bindPiece(btn, onPlace);
+  return btn;
+}
+
+export function staticPiece(id) {
+  const piece = pieceById(id);
+  const wrap = el("span", { class: "piece-still", "data-piece": id, "aria-label": piece.label });
+  wrap.append(pieceGraphic(piece));
+  return wrap;
+}
+
+export function rodsFigure(tens, ones, attrs = {}) {
+  const rods = el("div", { class: "rods", "data-tens": tens, "data-ones": ones, ...attrs });
+  const rodRow = el("div", { class: "rod-row" });
+  for (let i = 0; i < tens; i++) {
+    const rod = el("span", { class: "rod", "aria-hidden": "true" });
+    for (let t = 0; t < 10; t++) rod.append(el("i"));
+    rodRow.append(rod);
+  }
+  if (tens === 0) rodRow.append(el("span", { class: "rod-empty" }, "keine Zehner"));
+  const dots = el("div", { class: "dot-row" });
+  for (let i = 0; i < ones; i++) {
+    if (i === 10) dots.append(el("span", { class: "dot-gap" }));
+    dots.append(el("span", { class: "dot" }));
+  }
+  rods.append(rodRow, dots);
+  return rods;
+}
+
+export function riderSvg({ helmet = "green", jersey = "none", width = 150 } = {}) {
+  const shirt = jersey === "leader" ? "#ffd24a" : jersey === "climber" ? "#d4652f" : "#1e3d32";
+  const helm = HELMETS[helmet] || HELMETS.green;
+  const ink = "#1c1915";
+  return svg(
+    "svg",
+    { viewBox: "0 0 160 150", width, height: Math.round(width * 0.94), "aria-hidden": "true", class: "rider" },
+    svg("circle", { cx: 34, cy: 118, r: 18, fill: "none", stroke: ink, "stroke-width": 4 }),
+    svg("circle", { cx: 118, cy: 118, r: 18, fill: "none", stroke: ink, "stroke-width": 4 }),
+    svg("circle", { cx: 34, cy: 118, r: 4, fill: ink }),
+    svg("circle", { cx: 118, cy: 118, r: 4, fill: ink }),
+    svg("polyline", { points: "34,118 62,118 78,86 108,86 118,118", fill: "none", stroke: ink, "stroke-width": 4, "stroke-linejoin": "round" }),
+    svg("line", { x1: 78, y1: 86, x2: 58, y2: 118, stroke: ink, "stroke-width": 4 }),
+    svg("line", { x1: 108, y1: 86, x2: 124, y2: 70, stroke: ink, "stroke-width": 4 }),
+    svg("line", { x1: 116, y1: 70, x2: 136, y2: 70, stroke: ink, "stroke-width": 4 }),
+    svg("circle", { cx: 78, cy: 46, r: 16, fill: "#f3d2b3", stroke: ink, "stroke-width": 3 }),
+    svg("path", { d: "M64 44c2-16 28-18 32-2", fill: helm, stroke: ink, "stroke-width": 3 }),
+    svg("path", { d: "M70 50c4 4 12 4 16 0", fill: "none", stroke: ink, "stroke-width": 2 }),
+    svg("rect", { x: 64, y: 62, width: 30, height: 28, rx: 8, fill: shirt, stroke: ink, "stroke-width": 3 }),
+    jersey === "leader" ? svg("rect", { x: 74, y: 62, width: 8, height: 28, fill: "#1e3d32" }) : null,
+    svg("line", { x1: 68, y1: 70, x2: 118, y2: 74, stroke: ink, "stroke-width": 4, "stroke-linecap": "round" }),
+    svg("line", { x1: 78, y1: 90, x2: 62, y2: 112, stroke: ink, "stroke-width": 4 }),
+    svg("line", { x1: 88, y1: 90, x2: 96, y2: 112, stroke: ink, "stroke-width": 4 }),
+  );
+}
+
+export function itemGraphic(id) {
+  const ink = "#1c1915";
+  const common = { viewBox: "0 0 80 64", width: 80, height: 64, "aria-hidden": "true" };
+  if (id === "klingel") {
+    return svg("svg", common, svg("circle", { cx: 28, cy: 34, r: 16, fill: "#ffd24a", stroke: ink, "stroke-width": 3 }), svg("rect", { x: 44, y: 30, width: 24, height: 8, rx: 3, fill: "#1e3d32" }));
+  }
+  if (id === "flasche") {
+    return svg("svg", common, svg("rect", { x: 30, y: 8, width: 16, height: 10, rx: 3, fill: "#8ecae6", stroke: ink, "stroke-width": 3 }), svg("rect", { x: 24, y: 18, width: 28, height: 38, rx: 8, fill: "#2f6f9f", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "handschuhe") {
+    return svg("svg", common, svg("ellipse", { cx: 30, cy: 36, rx: 16, ry: 20, fill: "#d4652f", stroke: ink, "stroke-width": 3 }), svg("ellipse", { cx: 52, cy: 36, rx: 16, ry: 20, fill: "#e39a4a", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "brille") {
+    return svg("svg", common, svg("rect", { x: 8, y: 22, width: 26, height: 18, rx: 6, fill: "#d7e8c8", stroke: ink, "stroke-width": 3 }), svg("rect", { x: 46, y: 22, width: 26, height: 18, rx: 6, fill: "#d7e8c8", stroke: ink, "stroke-width": 3 }), svg("line", { x1: 34, y1: 30, x2: 46, y2: 30, stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "licht") {
+    return svg("svg", common, svg("rect", { x: 14, y: 24, width: 36, height: 20, rx: 6, fill: "#1e3d32", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 58, cy: 34, r: 10, fill: "#ffd24a", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "schloss") {
+    return svg("svg", common, svg("rect", { x: 22, y: 28, width: 36, height: 26, rx: 4, fill: "#ffd24a", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M30 28 V20 a10 10 0 0 1 20 0 V28", fill: "none", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "helm") {
+    return svg("svg", common, svg("path", { d: "M12 40c2-20 54-22 56 2", fill: "#e07a2f", stroke: ink, "stroke-width": 3 }), svg("rect", { x: 16, y: 38, width: 48, height: 8, rx: 2, fill: "#1c1915" }));
+  }
+  if (id === "trikot") {
+    return svg("svg", common, svg("path", { d: "M20 16 L32 16 L40 24 L48 16 L60 16 L70 28 L58 34 V56 H22 V34 L10 28 Z", fill: "#ffd24a", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "pumpe") {
+    return svg("svg", common, svg("rect", { x: 34, y: 8, width: 12, height: 40, fill: "#cfd6dc", stroke: ink, "stroke-width": 3 }), svg("rect", { x: 22, y: 46, width: 36, height: 10, rx: 2, fill: "#1e3d32" }));
+  }
+  if (id === "kappe" || id === "ventilkappe") {
+    return svg("svg", common, svg("rect", { x: 30, y: 16, width: 20, height: 28, rx: 6, fill: "#3f7d4e", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "reflektor") {
+    return svg("svg", common, svg("circle", { cx: 40, cy: 32, r: 16, fill: "#fff3b0", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 40, cy: 32, r: 6, fill: "#d4652f" }));
+  }
+  if (id === "sticker") {
+    return svg("svg", common, svg("circle", { cx: 40, cy: 32, r: 18, fill: "#8ecae6", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M40 18l3 8h8l-6 5 2 8-7-5-7 5 2-8-6-5h8z", fill: "#ffd24a" }));
+  }
+  return svg("svg", common, svg("circle", { cx: 40, cy: 32, r: 8, fill: "#1e3d32" }), svg("circle", { cx: 18, cy: 32, r: 8, fill: "none", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 62, cy: 32, r: 8, fill: "none", stroke: ink, "stroke-width": 3 }));
+}
+
+export function numberPad(onKey, { okLabel = "OK" } = {}) {
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"];
+  return el(
+    "div",
+    { class: "pad", role: "group", "aria-label": "Zahlentasten" },
+    ...keys.map((key) => {
+      const label = key === "del" ? "Löschen" : key === "ok" ? okLabel : key;
+      return el(
+        "button",
+        {
+          type: "button",
+          class: `key${key === "ok" ? " key-ok" : ""}${key === "del" ? " key-del" : ""}`,
+          "data-key": key,
+          "aria-label": label,
+          onClick: () => onKey(key),
+        },
+        key === "del" ? "←" : key === "ok" ? okLabel : key,
+      );
+    }),
+  );
+}
+
+export function letterPad(onKey) {
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ".split("");
+  return el(
+    "div",
+    { class: "letters", role: "group", "aria-label": "Buchstaben" },
+    ...letters.map((letter) => el("button", { type: "button", class: "key letter", "data-key": letter, onClick: () => onKey(letter) }, letter)),
+    el("button", { type: "button", class: "key letter wide", "data-key": "space", onClick: () => onKey("space") }, "Leer"),
+    el("button", { type: "button", class: "key letter", "data-key": "del", "aria-label": "Löschen", onClick: () => onKey("del") }, "←"),
+  );
+}
+
+export function moneyText(cents) {
+  return formatMoney(cents);
+}

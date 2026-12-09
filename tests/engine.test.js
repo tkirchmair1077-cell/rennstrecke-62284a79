@@ -1,0 +1,421 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { makeRng } from "../js/engine/rng.js";
+import { SKILLS, MODULES } from "../js/engine/skills.js";
+import { crossesAdd, crossesSub, validArith, generateRechnen } from "../js/engine/rechnen.js";
+import { generateWall, wallOk, canFill, checkBrick, emptyCells } from "../js/engine/mauern.js";
+import { canonical, valueOf, checkBuild, generateStellenwert, sameValue } from "../js/engine/stellenwert.js";
+import {
+  moneyValue,
+  formatMoney,
+  greedy,
+  changeCents,
+  splitCents,
+  generateGeld,
+  checkGeld,
+  PIECES,
+} from "../js/engine/geld.js";
+import {
+  freshProgress,
+  isWeak,
+  planSkills,
+  mixCounts,
+  noteAnswer,
+  placeFor,
+  rappenUnlocked,
+  sanitizeProgress,
+  helmetFor,
+} from "../js/engine/progress.js";
+import { generateTask, generateSession, generateRace, checkTask, checkWallBrick, parseWhole } from "../js/engine/tasks.js";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+test("mix is about half weak spots", () => {
+  assert.deepEqual(mixCounts(8), { weak: 4, current: 2, review: 2 });
+  assert.deepEqual(mixCounts(10), { weak: 5, current: 3, review: 2 });
+});
+
+test("place thresholds", () => {
+  assert.equal(placeFor(10).medal, "gold");
+  assert.equal(placeFor(9).place, 1);
+  assert.equal(placeFor(8).medal, "silver");
+  assert.equal(placeFor(7).place, 2);
+  assert.equal(placeFor(6).medal, "bronze");
+  assert.equal(placeFor(5).place, 3);
+  assert.equal(placeFor(4).medal, "finisher");
+  assert.equal(placeFor(0).label, "Ziel erreicht, weiter trainieren");
+});
+
+test("fresh sessions put about half the tasks on weak skills and include subtraction", () => {
+  let weakHits = 0;
+  let total = 0;
+  let sessionsWithSub = 0;
+  for (let s = 0; s < 80; s++) {
+    const rng = makeRng(1000 + s);
+    const progress = freshProgress();
+    const ids = planSkills(progress, rng, { count: 8 });
+    assert.equal(ids.length, 8);
+    const weak = ids.filter((id) => isWeak(progress, id)).length;
+    weakHits += weak;
+    total += ids.length;
+    if (ids.some((id) => SKILLS[id].op === "sub")) sessionsWithSub += 1;
+    assert.ok(ids.some((id) => SKILLS[id].module === "mauern"));
+    assert.ok(weak >= 4, `weak count ${weak}`);
+  }
+  const ratio = weakHits / total;
+  assert.ok(ratio >= 0.45 && ratio <= 0.6, `ratio ${ratio}`);
+  assert.equal(sessionsWithSub, 80);
+});
+
+test("rechnen race has 10 tasks and at least 4 subtraction skills", () => {
+  const progress = freshProgress();
+  for (let s = 0; s < 20; s++) {
+    const rng = makeRng(50 + s);
+    const ids = planSkills(progress, rng, { module: "rechnen", race: true, count: 10 });
+    assert.equal(ids.length, 10);
+    const subs = ids.filter((id) => SKILLS[id].op === "sub").length;
+    assert.ok(subs >= 4, `subs ${subs}`);
+    assert.ok(ids.every((id) => SKILLS[id].module === "rechnen"));
+  }
+});
+
+test("arithmetic tasks add exactly two numbers and check answers", () => {
+  const skills = Object.keys(SKILLS).filter((id) => SKILLS[id].module === "rechnen");
+  for (const skill of skills) {
+    for (const level of [1, 2, 3]) {
+      for (let i = 0; i < 40; i++) {
+        const rng = makeRng(`${skill}-${level}-${i}`);
+        const task = generateRechnen(skill, level, rng);
+        assert.equal(validArith(task), true, skill);
+        assert.equal(task.operands.length, 2);
+        assert.ok(task.result >= 0 && task.result <= 100);
+        assert.equal(checkTask(task, { value: String(task.answer) }), true);
+        assert.equal(checkTask(task, { value: String(task.answer + 1) }), false);
+        assert.equal(checkTask(task, { value: "" }), false);
+        assert.equal(checkTask(task, { value: "x" }), false);
+        if (skill.includes("nocross") && task.op === "+") assert.equal(crossesAdd(task.a, task.b), false);
+        if (skill === "add-cross") assert.equal(crossesAdd(task.a, task.b), true);
+        if (skill === "sub-cross") assert.equal(crossesSub(task.a, task.b), true);
+        if (skill === "sub-nocross") assert.equal(crossesSub(task.a, task.b), false);
+        if (skill === "add-tens" || skill === "sub-tens") {
+          assert.equal(task.a % 10, 0);
+          assert.equal(task.b % 10, 0);
+        }
+        assert.equal(/ß/.test(task.prompt), false);
+      }
+    }
+  }
+});
+
+test("number walls only sum two bricks and stay within 100", () => {
+  for (const skill of ["wall-3", "wall-4"]) {
+    for (const level of [1, 2, 3]) {
+      for (let i = 0; i < 25; i++) {
+        const rng = makeRng(`wall-${skill}-${level}-${i}`);
+        const task = generateWall(skill, level, rng, {});
+        assert.equal(wallOk(task.grid), true);
+        assert.equal(task.grid.length, skill === "wall-4" ? 4 : 3);
+        const filled = task.grid.map((row) => row.map(() => false));
+        const open = emptyCells(task, filled);
+        assert.ok(open.length >= 1);
+        for (const [r, c] of open) {
+          if (canFill(task, filled, r, c)) {
+            assert.equal(checkBrick(task, r, c, task.grid[r][c]), true);
+            assert.equal(checkWallBrick(task, r, c, task.grid[r][c]), true);
+            assert.equal(checkBrick(task, r, c, task.grid[r][c] + 1), false);
+          }
+        }
+        const race = generateWall(skill, level, rng, { race: true });
+        assert.equal(wallOk(race.grid), true);
+        assert.equal(emptyCells(race, race.grid.map((row) => row.map(() => false))).length, 1);
+      }
+    }
+  }
+});
+
+test("place value rebundle and canonical build", () => {
+  assert.deepEqual(canonical(47), { tens: 4, ones: 7 });
+  assert.equal(valueOf(2, 13), 33);
+  assert.equal(sameValue(33, 2, 13), true);
+  assert.equal(checkBuild(33, 3, 3), true);
+  assert.equal(checkBuild(33, 2, 13), false);
+  assert.equal(checkBuild(47, 4, 7), true);
+
+  for (const skill of ["read-rods", "split", "rebundle", "compare-num", "build"]) {
+    for (const level of [1, 2, 3]) {
+      for (let i = 0; i < 20; i++) {
+        const rng = makeRng(`pv-${skill}-${level}-${i}`);
+        const task = generateStellenwert(skill, level, rng);
+        assert.equal(/ß/.test(task.prompt), false);
+        if (task.type === "rods" || task.type === "rebundle") {
+          assert.equal(valueOf(task.tens, task.ones), task.answer);
+          assert.ok(task.answer <= 100);
+          assert.equal(checkTask(task, { value: String(task.answer) }), true);
+          assert.equal(checkTask(task, { value: String(task.answer + 3) }), false);
+        }
+        if (task.type === "rebundle") {
+          assert.ok(task.ones >= 10);
+          assert.equal(task.answerA, canonical(task.answer).tens);
+          assert.equal(task.answerB, canonical(task.answer).ones);
+        }
+        if (task.type === "pair") {
+          assert.equal(task.answerA * 10 + task.answerB, task.number);
+          assert.equal(checkTask(task, { a: String(task.answerA), b: String(task.answerB) }), true);
+          assert.equal(checkTask(task, { a: "1", b: "1" }), task.answerA === 1 && task.answerB === 1);
+        }
+        if (task.type === "build") {
+          assert.equal(checkTask(task, { tens: task.answerA, ones: task.answerB }), true);
+          assert.equal(checkBuild(task.target, task.answerA, task.answerB), true);
+        }
+        if (task.type === "choice") {
+          const lv = valueOf(task.left.tens, task.left.ones);
+          const rv = valueOf(task.right.tens, task.right.ones);
+          const expect = lv === rv ? "equal" : lv > rv ? "left" : "right";
+          assert.equal(task.answer, expect);
+          assert.equal(checkTask(task, { choice: task.answer }), true);
+          assert.equal(checkTask(task, { choice: "nope" }), false);
+        }
+      }
+    }
+  }
+});
+
+test("money count, pay, change, convert", () => {
+  assert.equal(formatMoney(0), "0 Fr.");
+  assert.equal(formatMoney(100), "1 Fr.");
+  assert.equal(formatMoney(250), "2 Fr. 50 Rp.");
+  assert.equal(formatMoney(5), "5 Rp.");
+  assert.equal(formatMoney(320), "3 Fr. 20 Rp.");
+  assert.equal(changeCents(1000, 400), 600);
+  assert.equal(changeCents(200, 150), 50);
+  assert.equal(changeCents(100, 250), null);
+  assert.deepEqual(splitCents(250), { fr: 2, rp: 50 });
+  assert.equal(moneyValue(["fr1", "rp50", "rp20"]), 170);
+  const made = greedy(600, ["fr1", "fr2", "fr5"]);
+  assert.equal(moneyValue(made), 600);
+  assert.equal(greedy(80, ["rp10", "rp20", "rp50"]).reduce((s, id) => s + PIECES.find((p) => p.id === id).cents, 0), 80);
+  assert.equal(greedy(3, ["fr1"]), null);
+
+  const francSkills = ["recognize-fr", "count-fr", "pay-fr", "change-fr", "shop-fr", "compare-fr"];
+  const rpSkills = ["recognize-rp", "count-rp", "convert-rp", "change-rp", "shop-rp"];
+  for (const skill of [...francSkills, ...rpSkills]) {
+    for (const level of [1, 2, 3]) {
+      for (let i = 0; i < 12; i++) {
+        const rng = makeRng(`geld-${skill}-${level}-${i}`);
+        const task = generateGeld(skill, level, rng);
+        assert.equal(/ß/.test(JSON.stringify(task.prompt)), false);
+        assert.equal(/ß/.test(task.prompt), false);
+        if (task.type === "pay") {
+          assert.equal(moneyValue(task.solution), task.priceCents);
+          assert.equal(checkGeld(task, { coins: task.solution }), true);
+          assert.equal(checkGeld(task, { coins: [] }), false);
+          assert.equal(checkGeld(task, { coins: [...task.solution, "fr1"] }), false);
+        }
+        if (task.type === "change" && task.unit === "fr") {
+          assert.equal(task.answer * 100, changeCents(task.paidCents, task.priceCents));
+          assert.equal(checkGeld(task, { value: task.answer }), true);
+          assert.equal(checkGeld(task, { value: task.answer + 1 }), false);
+        }
+        if (task.type === "change" && task.unit === "pair") {
+          const parts = splitCents(changeCents(task.paidCents, task.priceCents));
+          assert.equal(task.answerA, parts.fr);
+          assert.equal(task.answerB, parts.rp);
+          assert.equal(checkGeld(task, { a: parts.fr, b: parts.rp }), true);
+        }
+        if (task.type === "count" && task.unit === "fr") {
+          assert.equal(task.answer * 100, moneyValue(task.pieces));
+          assert.equal(task.cents % 100, 0);
+          assert.equal(checkGeld(task, { value: task.answer }), true);
+        }
+        if (task.type === "count" && task.unit === "pair") {
+          assert.equal(task.answerA * 100 + task.answerB, moneyValue(task.pieces));
+          assert.equal(checkGeld(task, { a: task.answerA, b: task.answerB }), true);
+        }
+        if (task.type === "recognize") {
+          const cents = PIECES.find((p) => p.id === task.pieceId).cents;
+          if (task.unit === "fr") assert.equal(task.answer, cents / 100);
+          else assert.equal(task.answer, cents);
+          assert.equal(checkGeld(task, { value: task.answer }), true);
+        }
+        if (task.type === "shop") {
+          assert.ok(task.items.length >= 2);
+          const affordable = task.items.filter((it) => it.cents <= task.budgetCents);
+          const pricey = task.items.filter((it) => it.cents > task.budgetCents);
+          assert.ok(affordable.length >= 1);
+          assert.ok(pricey.length >= 1);
+          const item = affordable[0];
+          if (task.mode === "exact") {
+            const coins = greedy(item.cents, task.bank);
+            assert.ok(coins, `cannot pay ${item.cents} with ${task.bank}`);
+            assert.equal(checkGeld(task, { itemId: item.id, coins }), true);
+            assert.equal(checkGeld(task, { itemId: pricey[0].id, coins: greedy(pricey[0].cents, task.bank) || [] }), false);
+          } else {
+            const change = changeCents(task.paidCents, item.cents);
+            assert.ok(change > 0);
+            if (task.unit === "fr") {
+              assert.equal(checkGeld(task, { itemId: item.id, value: change / 100 }), true);
+            } else {
+              const parts = splitCents(change);
+              assert.equal(checkGeld(task, { itemId: item.id, a: parts.fr, b: parts.rp }), true);
+            }
+          }
+        }
+        if (task.type === "number") {
+          assert.equal(checkGeld(task, { value: task.answer }), true);
+          assert.equal(task.answer, task.fromCents);
+        }
+        if (task.type === "pair" && task.skill === "convert-rp") {
+          assert.equal(task.answerA * 100 + task.answerB, task.fromCents);
+          assert.equal(checkGeld(task, { a: task.answerA, b: task.answerB }), true);
+        }
+        if (task.type === "choice" && task.skill === "compare-fr") {
+          const lc = moneyValue(task.left.pieces);
+          const rc = moneyValue(task.right.pieces);
+          const expect = lc === rc ? "equal" : lc > rc ? "left" : "right";
+          assert.equal(task.answer, expect);
+          assert.equal(checkGeld(task, { choice: task.answer }), true);
+        }
+      }
+    }
+  }
+});
+
+test("1 Fr. is 100 Rp. and half a franc is 50 Rp.", () => {
+  const rng = makeRng(7);
+  let sawHundred = false;
+  for (let i = 0; i < 30; i++) {
+    const task = generateGeld("convert-rp", 1, makeRng(i + 3));
+    if (task.answer === 100) sawHundred = true;
+  }
+  assert.equal(sawHundred, true);
+  const half = PIECES.find((p) => p.id === "rp50");
+  assert.equal(half.cents, 50);
+  assert.equal(half.label, "½ Fr.");
+  assert.equal(rng.int(1, 1), 1);
+});
+
+test("rappen stays locked until francs are practised or a parent switches it on", () => {
+  const progress = freshProgress();
+  assert.equal(rappenUnlocked(progress), false);
+  const ids = planSkills(progress, makeRng(1), { module: "geld", count: 8 });
+  assert.ok(ids.every((id) => !SKILLS[id].rappen));
+  for (let i = 0; i < 12; i++) noteAnswer(progress, "count-fr", true, 1000);
+  assert.equal(rappenUnlocked(progress), true);
+  const later = planSkills(progress, makeRng(2), { module: "geld", race: true, count: 10 });
+  assert.ok(later.filter((id) => SKILLS[id].rappen).length >= 3);
+  progress.rappenHide = true;
+  assert.equal(rappenUnlocked(progress), false);
+});
+
+test("level moves after 4 of 5 correct and after 2 misses", () => {
+  const progress = freshProgress();
+  for (const ok of [true, true, true, true, false]) noteAnswer(progress, "add-cross", ok, 500);
+  assert.equal(progress.skills["add-cross"].level, 2);
+  noteAnswer(progress, "sub-cross", true, 100);
+  noteAnswer(progress, "sub-cross", true, 100);
+  progress.skills["sub-cross"].level = 2;
+  noteAnswer(progress, "sub-cross", false, 100);
+  noteAnswer(progress, "sub-cross", false, 100);
+  assert.equal(progress.skills["sub-cross"].level, 1);
+  noteAnswer(progress, "sub-cross", false, 100);
+  noteAnswer(progress, "sub-cross", false, 100);
+  assert.equal(progress.skills["sub-cross"].level, 1);
+  assert.ok(progress.points > 0);
+  assert.ok(progress.jerseys.includes("climber"));
+});
+
+test("leader jersey at level 3 and helmets follow points", () => {
+  const progress = freshProgress();
+  progress.skills["add-tens"] = {
+    level: 2,
+    recent: [],
+    hitWindow: [true, true, true, true],
+    missStreak: 0,
+    seen: 8,
+    correct: 8,
+    pinned: false,
+    timeMs: 0,
+  };
+  noteAnswer(progress, "add-tens", true, 100);
+  assert.equal(progress.skills["add-tens"].level, 3);
+  assert.ok(progress.jerseys.includes("leader"));
+  assert.equal(helmetFor(0), "green");
+  assert.equal(helmetFor(80), "blue");
+  assert.equal(helmetFor(200), "orange");
+  assert.equal(helmetFor(400), "gold");
+});
+
+test("sanitize drops junk and keeps a backup readable", () => {
+  const progress = freshProgress();
+  progress.nickname = "Mia";
+  progress.points = 40;
+  noteAnswer(progress, "read-rods", false, 1000);
+  const cleaned = sanitizeProgress(JSON.parse(JSON.stringify(progress)));
+  assert.equal(cleaned.nickname, "Mia");
+  assert.equal(cleaned.points, progress.points);
+  assert.equal(cleaned.skills["read-rods"].seen, 1);
+  const nasty = sanitizeProgress({ nickname: "<b>Hallo</b>", points: -5, skills: { nope: { level: 9 } } });
+  assert.equal(nasty.nickname, "bHallob");
+  assert.equal(nasty.points, 0);
+  assert.equal(nasty.skills.nope, undefined);
+});
+
+test("session and race generators return solvable tasks", () => {
+  const progress = freshProgress();
+  const session = generateSession(progress, makeRng(9), { count: 8 });
+  assert.equal(session.length, 8);
+  assert.ok(session.some((t) => t.module === "rechnen" && t.op === "-"));
+  const race = generateRace(progress, "stellenwert", makeRng(11));
+  assert.equal(race.length, 10);
+  assert.ok(race.every((t) => t.module === "stellenwert" && t.race));
+  const money = generateRace(progress, "geld", makeRng(12));
+  assert.equal(money.length, 10);
+  assert.ok(money.every((t) => !SKILLS[t.skill].rappen));
+});
+
+test("parseWhole rejects junk", () => {
+  assert.equal(parseWhole("07"), 7);
+  assert.equal(parseWhole(""), null);
+  assert.equal(parseWhole("4 Fr."), null);
+  assert.equal(parseWhole("-3"), null);
+  assert.equal(parseWhole(12), 12);
+});
+
+test("no eszett and no personal names in the app source", () => {
+  const banned = ["ß", "Elias", "Kirchmair", "Thomas"];
+  const files = walk(root).filter((p) => /\.(js|css|html|md|txt|webmanifest|json)$/.test(p) && !p.includes(`${path.sep}tests${path.sep}`));
+  for (const file of files) {
+    const text = fs.readFileSync(file, "utf8");
+    for (const word of banned) {
+      assert.equal(text.includes(word), false, `${file} contains ${word}`);
+    }
+  }
+});
+
+test("service worker lists real files", () => {
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  const body = sw.slice(sw.indexOf("const ASSETS"), sw.indexOf("];"));
+  const rels = [...body.matchAll(/"(\.\/[^"]*)"/g)].map((m) => m[1]);
+  assert.ok(rels.includes("./"));
+  assert.ok(rels.includes("./index.html"));
+  for (const rel of rels) {
+    if (rel === "./") continue;
+    const file = path.join(root, rel.slice(2));
+    assert.equal(fs.existsSync(file), true, rel);
+  }
+});
+
+function walk(dir) {
+  const out = [];
+  for (const name of fs.readdirSync(dir)) {
+    if (name === "node_modules" || name === ".git") continue;
+    const full = path.join(dir, name);
+    if (fs.statSync(full).isDirectory()) out.push(...walk(full));
+    else out.push(full);
+  }
+  return out;
+}
