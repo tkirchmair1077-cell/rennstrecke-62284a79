@@ -1,4 +1,4 @@
-const CACHE = "rennstrecke-v3";
+const CACHE = "rennstrecke-v4";
 
 const ASSETS = [
   "./",

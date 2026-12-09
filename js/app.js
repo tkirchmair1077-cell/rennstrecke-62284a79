@@ -661,7 +661,7 @@ function build(act) {
   const b = session.builder;
   if (act === "add-ten") b.tens = Math.min(10, b.tens + 1);
   if (act === "sub-ten") b.tens = Math.max(0, b.tens - 1);
-  if (act === "add-one") b.ones = Math.min(30, b.ones + 1);
+  if (act === "add-one") b.ones = Math.min(10, b.ones + 1);
   if (act === "sub-one") b.ones = Math.max(0, b.ones - 1);
   if (act === "bundle" && b.ones >= 10) {
     b.ones -= 10;

@@ -57,20 +57,22 @@ export function staticPiece(id) {
 }
 
 export function rodsFigure(tens, ones, attrs = {}) {
-  const rods = el("div", { class: "rods", "data-tens": tens, "data-ones": ones, ...attrs });
+  const tenCount = Math.max(0, tens | 0);
+  const loose = Math.max(0, Math.min(10, ones | 0));
+  const rods = el("div", { class: "rods", "data-tens": tenCount, "data-ones": loose, ...attrs });
   const rodRow = el("div", { class: "rod-row" });
-  for (let i = 0; i < tens; i++) {
+  for (let i = 0; i < tenCount; i++) {
     const rod = el("span", { class: "rod", "aria-hidden": "true" });
     for (let t = 0; t < 10; t++) rod.append(el("i"));
     rodRow.append(rod);
   }
-  if (tens === 0) rodRow.append(el("span", { class: "rod-empty" }, "keine Zehner"));
-  const dots = el("div", { class: "dot-row" });
-  for (let i = 0; i < ones; i++) {
-    if (i === 10) dots.append(el("span", { class: "dot-gap" }));
-    dots.append(el("span", { class: "dot" }));
-  }
-  rods.append(rodRow, dots);
+  if (tenCount === 0) rodRow.append(el("span", { class: "rod-empty" }, "0"));
+  const cluster = el("div", { class: "ones-cluster" });
+  for (let i = 0; i < loose; i++) cluster.append(el("span", { class: "dot" }));
+  rods.append(
+    el("div", { class: "tens-group" }, rodRow, el("span", { class: "fig-label" }, "Zehner")),
+    el("div", { class: "ones-group" }, cluster, el("span", { class: "fig-label" }, "Einer")),
+  );
   return rods;
 }
 

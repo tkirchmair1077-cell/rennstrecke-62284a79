@@ -162,10 +162,19 @@ test("place value rebundle and canonical build", () => {
           assert.equal(checkTask(task, { value: String(task.answer) }), true);
           assert.equal(checkTask(task, { value: String(task.answer + 3) }), false);
         }
+        if (task.type === "rods" || task.type === "rebundle") {
+          assert.ok(task.ones <= 10, `${skill} shows ${task.ones} loose ones`);
+        }
         if (task.type === "rebundle") {
-          assert.ok(task.ones >= 10);
+          assert.equal(task.ones, 10);
           assert.equal(task.answerA, canonical(task.answer).tens);
           assert.equal(task.answerB, canonical(task.answer).ones);
+        }
+        if (task.type === "choice") {
+          assert.ok(task.left.ones <= 10 && task.right.ones <= 10);
+        }
+        if (task.type === "build") {
+          assert.ok(task.startOnes <= 10);
         }
         if (task.type === "pair") {
           assert.equal(task.answerA * 10 + task.answerB, task.number);
@@ -175,6 +184,7 @@ test("place value rebundle and canonical build", () => {
         if (task.type === "build") {
           assert.equal(checkTask(task, { tens: task.answerA, ones: task.answerB }), true);
           assert.equal(checkBuild(task.target, task.answerA, task.answerB), true);
+          assert.ok(task.startOnes <= 10);
         }
         if (task.type === "choice") {
           const lv = valueOf(task.left.tens, task.left.ones);
@@ -185,6 +195,12 @@ test("place value rebundle and canonical build", () => {
           assert.equal(checkTask(task, { choice: "nope" }), false);
         }
       }
+    }
+  }
+  for (const level of [2, 3]) {
+    for (let i = 0; i < 20; i++) {
+      const task = generateLadderTask("stellenwert", level, makeRng(`bundle-ladder-${level}-${i}`));
+      assert.ok(task.ones <= 10, `ladder ${level} has ${task.ones} ones`);
     }
   }
 });

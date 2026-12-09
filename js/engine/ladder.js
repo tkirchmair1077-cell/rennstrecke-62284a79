@@ -23,8 +23,8 @@ export const LADDERS = {
   ],
   stellenwert: [
     { level: 1, name: "Lesen und legen", blurb: "Stangen und Punkte wie bisher." },
-    { level: 2, name: "Bündeln", blurb: "Mehr als 10 Einer bündeln, Zahlen bis 100." },
-    { level: 3, name: "Gemischt", blurb: "Dieselbe Zahl in verschiedenen Bündeln, bis 100." },
+    { level: 2, name: "Bündeln", blurb: "10 Einer sind 1 Zehner. Höchstens 10 Punkte, dicht beieinander." },
+    { level: 3, name: "Bis 100", blurb: "Zahlen bis 100. Zehnerstangen und höchstens 10 Einer." },
   ],
   geld: [
     { level: 1, name: "Ganze Franken", blurb: "Franken ohne Rappen, wie bisher." },
@@ -194,8 +194,8 @@ function genPlace(level, rng) {
 }
 
 function hardBundle(rng) {
-  const ones = rng.int(10, 29);
-  const tens = rng.int(0, Math.max(0, Math.floor((100 - ones) / 10)));
+  const tens = rng.int(0, 9);
+  const ones = 10;
   const answer = valueOf(tens, ones);
   const parts = canonical(answer);
   return {
@@ -210,22 +210,31 @@ function hardBundle(rng) {
     answer,
     answerA: parts.tens,
     answerB: parts.ones,
-    prompt: "Bündle die Einer zu Zehnern. Welche Zahl ist das?",
+    prompt: "Diese 10 Einer sind 1 Zehner. Welche Zahl ist das?",
   };
 }
 
 function mixedRead(rng) {
-  const task = hardBundle(rng);
-  task.type = "rods";
-  task.skill = "read-rods";
-  task.level = 3;
-  task.ladder = 3;
-  task.prompt = "Die Punkte sind noch nicht gebündelt. Welche Zahl ist das?";
-  return task;
+  const tens = rng.int(1, 9);
+  const ones = rng.int(0, 9);
+  const answer = valueOf(tens, ones);
+  return {
+    type: "rods",
+    module: "stellenwert",
+    skill: "read-rods",
+    level: 3,
+    ladder: 3,
+    lehrplan: "MA.1.A.1",
+    tens,
+    ones,
+    answer,
+    prompt: "Welche Zahl zeigen die Zehnerstangen und die Einerpunkte?",
+  };
 }
 
 function mixedPair(rng) {
-  const messy = hardBundle(rng);
+  const read = mixedRead(rng);
+  const parts = canonical(read.answer);
   return {
     type: "pair",
     module: "stellenwert",
@@ -233,12 +242,12 @@ function mixedPair(rng) {
     level: 3,
     ladder: 3,
     lehrplan: "MA.1.A.1",
-    tens: messy.tens,
-    ones: messy.ones,
-    number: messy.answer,
-    answerA: messy.answerA,
-    answerB: messy.answerB,
-    prompt: "Bündle ordentlich. Wie viele Zehner und wie viele Einer?",
+    tens: read.tens,
+    ones: read.ones,
+    number: read.answer,
+    answerA: parts.tens,
+    answerB: parts.ones,
+    prompt: "Wie viele Zehner und wie viele Einer siehst du?",
   };
 }
 

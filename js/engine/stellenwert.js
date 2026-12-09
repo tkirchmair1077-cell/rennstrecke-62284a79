@@ -60,20 +60,17 @@ function genRead(level, rng) {
     tens = rng.int(1, 9);
     ones = rng.int(0, 9);
   } else {
-    tens = rng.int(1, 7);
-    ones = rng.int(10, 19);
+    tens = rng.int(2, 9);
+    ones = rng.int(0, 9);
   }
   const answer = valueOf(tens, ones);
-  if (answer > 100) return genRead(level, rng);
+  if (answer > 100 || ones > 10) return genRead(level, rng);
   return base("read-rods", level, {
     type: "rods",
     tens,
     ones,
     answer,
-    prompt:
-      ones >= 10
-        ? "Welche Zahl ist das? 10 Punkte sind 1 Zehner, aber zähle zuerst alles."
-        : "Welche Zahl zeigen die Stangen und Punkte?",
+    prompt: "Welche Zahl zeigen die Zehnerstangen und die Einerpunkte?",
   });
 }
 
@@ -93,8 +90,9 @@ function genSplit(level, rng) {
 }
 
 function genRebundle(level, rng) {
-  const tens = level === 1 ? rng.int(0, 2) : rng.int(1, 6);
-  const ones = level === 1 ? 10 + rng.int(0, 5) : rng.int(10, 19);
+  const maxTens = level === 1 ? 2 : level === 2 ? 6 : 9;
+  const tens = rng.int(0, maxTens);
+  const ones = 10;
   const answer = valueOf(tens, ones);
   if (answer > 100) return genRebundle(level, rng);
   const c = canonical(answer);
@@ -105,7 +103,7 @@ function genRebundle(level, rng) {
     answer,
     answerA: c.tens,
     answerB: c.ones,
-    prompt: "Bündle 10 Einer zu 1 Zehner. Welche Zahl ist das?",
+    prompt: "Diese 10 Einer sind 1 Zehner. Welche Zahl ist das?",
   });
 }
 
@@ -117,12 +115,6 @@ function genCompare(level, rng) {
   else if (left === right) right = Math.min(max, left + rng.int(1, 3));
   const answer = left === right ? "equal" : left > right ? "left" : "right";
   const pack = (n) => {
-    if (level === 3 && rng.chance(0.5)) {
-      const c = canonical(n);
-      if (c.tens > 0 && rng.chance(0.7)) {
-        return { tens: c.tens - 1, ones: c.ones + 10, number: n };
-      }
-    }
     const c = canonical(n);
     return { tens: c.tens, ones: c.ones, number: n };
   };
@@ -142,9 +134,8 @@ function genBuild(level, rng) {
   else if (level === 2) target = rng.int(16, 80);
   else target = rng.int(21, 90);
   const c = canonical(target);
-  const messy = level === 3;
-  const startTens = messy ? Math.max(0, c.tens - 1) : 0;
-  const startOnes = messy ? c.ones + 10 : 0;
+  const startTens = level === 3 && c.tens > 0 ? c.tens - 1 : 0;
+  const startOnes = level === 3 && c.tens > 0 ? 10 : 0;
   return base("build", level, {
     type: "build",
     lehrplan: "MA.1.B.3",
@@ -153,8 +144,8 @@ function genBuild(level, rng) {
     startOnes,
     answerA: c.tens,
     answerB: c.ones,
-    prompt: messy
-      ? `Bündle und lege die Zahl ${target} ordentlich (Einer unter 10).`
+    prompt: level === 3
+      ? `10 Einer sind 1 Zehner. Lege die Zahl ${target}.`
       : `Lege die Zahl ${target} mit Zehnerstangen und Einerpunkten.`,
   });
 }
