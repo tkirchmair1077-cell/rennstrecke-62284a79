@@ -30,6 +30,7 @@ export function freshProgress(now = Date.now()) {
     ladderPin: {},
     ladderLog: {},
     lanes: {},
+    answerLog: [],
     createdAt: now,
   };
 }
@@ -85,6 +86,7 @@ export function sanitizeProgress(raw) {
   base.ladderPin = sanitizePins(raw.ladderPin);
   base.ladderLog = sanitizeLog(raw.ladderLog);
   base.lanes = sanitizeLanes(raw.lanes);
+  base.answerLog = sanitizeAnswers(raw.answerLog);
   base.createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : base.createdAt;
   for (const id of Object.keys(SKILLS)) {
     if (raw.skills && raw.skills[id]) base.skills[id] = sanitizeSkill(raw.skills[id]);
@@ -177,6 +179,35 @@ function sanitizeLanes(raw) {
     };
   }
   return out;
+}
+
+const ANSWER_CAP = 2000;
+const MODULE_IDS = ["rechnen", "mauern", "stellenwert", "geld"];
+
+function clipText(value, max) {
+  return String(value ?? "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function sanitizeAnswers(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(-ANSWER_CAP).map((row) => ({
+    at: Number.isFinite(Number(row?.at)) ? Number(row.at) : Date.now(),
+    module: MODULE_IDS.includes(row?.module) ? row.module : "rechnen",
+    ladder: clampInt(row?.ladder, 1, 8, 1),
+    skill: clipText(row?.skill, 40),
+    correct: Boolean(row?.correct),
+    task: clipText(row?.task, 180),
+    given: clipText(row?.given, 80),
+    expected: clipText(row?.expected, 80),
+  }));
+}
+
+function appendAnswer(progress, entry) {
+  if (!Array.isArray(progress.answerLog)) progress.answerLog = [];
+  progress.answerLog.push(entry);
+  if (progress.answerLog.length > ANSWER_CAP) {
+    progress.answerLog.splice(0, progress.answerLog.length - ANSWER_CAP);
+  }
 }
 
 export function activeLadder(progress, moduleId) {
@@ -420,6 +451,16 @@ function awardPoints(progress, correct) {
 export function noteAnswer(progress, skillId, correct, ms, meta) {
   const ladder = Number(meta?.ladder) || 0;
   const moduleId = meta?.module || SKILLS[skillId]?.module;
+  appendAnswer(progress, {
+    at: Number.isFinite(Number(meta?.at)) ? Number(meta.at) : Date.now(),
+    module: MODULE_IDS.includes(moduleId) ? moduleId : "rechnen",
+    ladder: clampInt(ladder || 1, 1, 8, 1),
+    skill: clipText(skillId, 40),
+    correct: Boolean(correct),
+    task: clipText(meta?.task, 180),
+    given: clipText(meta?.given, 80),
+    expected: clipText(meta?.expected, 80),
+  });
   if (ladder > 1) {
     const state = ensureSkill(progress, skillId);
     const capped = Math.max(0, Math.min(ms || 0, 180000));

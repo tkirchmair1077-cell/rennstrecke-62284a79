@@ -1,4 +1,4 @@
-import { el } from "./dom.js";
+import { el, svg } from "./dom.js";
 import { riderSvg, numberPad, letterPad } from "./draw.js";
 import { MODULES, SKILLS, moduleById } from "../engine/skills.js";
 import {
@@ -15,6 +15,7 @@ import {
   PARENT_ANSWER,
 } from "../engine/progress.js";
 import { ladderInfo, ladderMax } from "../engine/ladder.js";
+import { summarize, byStage, byStageLevel, dailySeries, recentWrong } from "../engine/stats.js";
 import { formatMinutes, formatAccuracy, formatWhen, medalLabel, jerseyLabel, helmetLabel } from "../engine/format.js";
 
 export function renderHome(state, actions) {
@@ -186,8 +187,7 @@ export function renderGate(state, actions) {
 
 export function renderParent(state, actions) {
   const progress = state.progress;
-  const weak = Object.keys(SKILLS).filter((id) => isWeak(progress, id));
-  const order = Object.keys(SKILLS);
+  const tab = state.parentTab === "stats" ? "stats" : "overview";
   return el(
     "div",
     { class: "shell parent" },
@@ -195,12 +195,41 @@ export function renderParent(state, actions) {
       "header",
       { class: "top" },
       el("button", { type: "button", class: "iconbtn", onClick: actions.goHome, "aria-label": "Zurück" }, "Zurück"),
-      el("div", { class: "top-title" }, el("p", { class: "kicker" }, "Elternübersicht")),
+      el("div", { class: "top-title" }, el("p", { class: "kicker" }, tab === "stats" ? "Auswertung" : "Elternübersicht")),
       el("span", { class: "clock" }, formatMinutes(todayMs(progress))),
+    ),
+    el(
+      "div",
+      { class: "tabs", role: "tablist" },
+      tabButton("overview", "Übersicht", tab, actions),
+      tabButton("stats", "Auswertung", tab, actions),
     ),
     el(
       "main",
       { class: "screen" },
+      tab === "stats" ? statsPane(progress) : overviewPane(state, actions, progress),
+    ),
+  );
+}
+
+function tabButton(id, label, current, actions) {
+  const on = id === current;
+  return el("button", {
+    type: "button",
+    class: "tab",
+    role: "tab",
+    "data-tab": id,
+    "aria-selected": on ? "true" : "false",
+    onClick: () => actions.showParentTab(id),
+  }, label);
+}
+
+function overviewPane(state, actions, progress) {
+  const weak = Object.keys(SKILLS).filter((id) => isWeak(progress, id));
+  const order = Object.keys(SKILLS);
+  return el(
+    "div",
+    {},
       el("h1", {}, "Auf diesem Gerät"),
       el("p", { class: "sub" }, `Spitzname: ${displayName(progress)}. Heute ${formatMinutes(todayMs(progress))}, gesamt ${formatMinutes(progress.totalMs)}.`),
       backupDue(progress)
@@ -235,7 +264,112 @@ export function renderParent(state, actions) {
       el("button", { type: "button", class: "btn secondary", onClick: actions.toggleRappen }, rappenUnlocked(progress) && !progress.rappenHide ? "Rappen ausblenden" : "Rappen freischalten"),
       el("p", { class: "sub" }, "Eine Trainingsrunde dauert etwa 5 bis 10 Minuten. Ergebnis im Rennen: 9–10 Gold, 7–8 Silber, 5–6 Bronze."),
       el("button", { type: "button", class: "btn quiet danger", onClick: actions.resetAsk }, state.resetArmed ? "Wirklich löschen" : "Fortschritt löschen"),
+  );
+}
+
+function statsPane(progress) {
+  const answers = progress.answerLog || [];
+  const totals = summarize(answers);
+  const stages = byStage(answers);
+  const levels = byStageLevel(answers);
+  const days = dailySeries(answers);
+  const wrong = recentWrong(answers, 20);
+  return el(
+    "div",
+    { class: "stats" },
+    el("h1", {}, "Auswertung"),
+    el("p", { class: "sub" }, "Nur auf diesem Gerät. Nichts wird weggeschickt."),
+    el("div", { class: "stat-grid" },
+      periodCard("Heute", totals.today),
+      periodCard("Letzte 7 Tage", totals.week),
+      periodCard("Gesamt", totals.all),
     ),
+    el("h2", {}, "Nach Strecke"),
+    ...stages.map((row) => stageStat(row)),
+    el("h2", {}, "Nach Stufe"),
+    levels.length
+      ? el("div", {}, ...levels.map((row) => stageStat(row, true)))
+      : el("p", { class: "sub" }, "Noch keine Stufe mit Antworten."),
+    el("h2", {}, "Letzte 14 Tage"),
+    el("p", { class: "sub" }, "Grün ist richtig, orange ist falsch. Links ist älter."),
+    dayChart(days),
+    el("h2", {}, "Letzte Fehler"),
+    wrong.length
+      ? el("div", {}, ...wrong.map((row) => wrongRow(row)))
+      : el("p", { class: "sub" }, "Noch kein Fehler in der Liste."),
+    el("h2", {}, "Rennen"),
+    progress.tests?.length
+      ? el("ul", { class: "plain" }, ...progress.tests.slice().reverse().map((t) => el(
+        "li",
+        {},
+        `${formatWhen(t.at)} · ${moduleById(t.module)?.title || t.module}: ${t.correct} von ${t.total}, ${medalLabel(t.medal)}`,
+      )))
+      : el("p", { class: "sub" }, "Noch kein Rennen."),
+  );
+}
+
+function periodCard(title, stat) {
+  return el(
+    "article",
+    { class: "stat-card" },
+    el("h3", {}, title),
+    el("p", { class: "stat-pct" }, stat.total ? formatAccuracy(stat.pct) : "–"),
+    el("p", { class: "sub" }, `${stat.total} Antworten`),
+    el("p", { class: "sub" }, `${stat.correct} richtig · ${stat.wrong} falsch`),
+  );
+}
+
+function stageStat(row, withLevel) {
+  const title = moduleById(row.module)?.title || row.module;
+  const name = withLevel ? `${title} · Stufe ${row.ladder}` : title;
+  const width = row.total ? Math.round(row.pct * 100) : 0;
+  return el(
+    "article",
+    { class: "skill" },
+    el("h3", {}, name),
+    el("p", { class: "sub" }, row.total ? `${row.correct} richtig · ${row.wrong} falsch · ${formatAccuracy(row.pct)}` : "Noch keine Antworten"),
+    el("div", { class: "bar", role: "img", "aria-label": row.total ? `${formatAccuracy(row.pct)} richtig` : "keine Antworten" },
+      el("span", { class: "bar-ok", style: `width:${width}%` }),
+    ),
+  );
+}
+
+function dayChart(days) {
+  const max = Math.max(1, ...days.map((day) => day.total));
+  const w = 336;
+  const h = 132;
+  const gap = 6;
+  const col = (w - gap * (days.length - 1)) / days.length;
+  const base = h - 4;
+  const parts = days.flatMap((day, i) => {
+    const x = i * (col + gap);
+    const full = (day.total / max) * (h - 28);
+    const okH = day.total ? (day.correct / day.total) * full : 0;
+    const badH = full - okH;
+    return [
+      svg("rect", { x: x.toFixed(1), y: (base - full).toFixed(1), width: col.toFixed(1), height: Math.max(0, badH).toFixed(1), fill: "#d4652f" }),
+      svg("rect", { x: x.toFixed(1), y: (base - okH).toFixed(1), width: col.toFixed(1), height: Math.max(0, okH).toFixed(1), fill: "#2f6a4a" }),
+    ];
+  });
+  return el(
+    "div",
+    { class: "chart-wrap" },
+    svg("svg", { viewBox: `0 0 ${w} ${h}`, class: "day-chart", role: "img", "aria-label": "Richtig und falsch der letzten 14 Tage" },
+      svg("line", { x1: 0, y1: base, x2: w, y2: base, stroke: "#1c1915", "stroke-width": 2 }),
+      ...parts,
+    ),
+  );
+}
+
+function wrongRow(row) {
+  const title = moduleById(row.module)?.title || row.module;
+  return el(
+    "article",
+    { class: "skill" },
+    el("h3", {}, row.task || "Aufgabe"),
+    el("p", {}, `Antwort: ${row.given || "–"}`),
+    el("p", {}, `Richtig: ${row.expected || "–"}`),
+    el("p", { class: "sub" }, `${title} · Stufe ${row.ladder} · ${formatWhen(row.at)}`),
   );
 }
 

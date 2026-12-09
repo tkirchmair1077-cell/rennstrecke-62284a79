@@ -66,6 +66,7 @@ const actions = {
   resetAsk,
   nudgeLadder,
   autoLadder,
+  showParentTab,
 };
 
 function draw() {
@@ -163,6 +164,7 @@ function gateKey(key) {
   else if (key === "ok") {
     if (Number(state.gateDraft) === PARENT_ANSWER) {
       state.view = "parent";
+      state.parentTab = "overview";
       state.parentMessage = "";
       state.resetArmed = false;
       draw();
@@ -373,6 +375,13 @@ function submitBrick() {
   session.wallMiss[keyName] = (session.wallMiss[keyName] || 0) + 1;
   if (session.mode === "race" || session.wallMiss[keyName] >= 2) {
     session.wallOk = false;
+    if (!session.missNote) {
+      session.missNote = {
+        task: `${task.prompt} (ein Stein)`,
+        given: session.draft,
+        expected: String(task.grid[r][c]),
+      };
+    }
     if (session.mode === "race") {
       resolve(false);
       return;
@@ -421,8 +430,47 @@ function needsPair(task) {
   return task.type === "shop" && task.mode === "change" && task.unit === "pair";
 }
 
+function snapshotAnswer(session, task) {
+  if (session.loggedShape) return;
+  const miss = session.missNote;
+  session.loggedShape = {
+    task: miss?.task || String(task.prompt || ""),
+    given: miss?.given || givenText(session, task),
+    expected: miss?.expected || expectedText(task),
+  };
+}
+
+function givenText(session, task) {
+  if (task.type === "wall") return session.draft || "alle Steine";
+  if (task.type === "build" && session.builder) return `${session.builder.tens} Z, ${session.builder.ones} E`;
+  if (task.type === "pay" || (task.type === "shop" && task.mode === "exact")) return session.till.join(" ");
+  if (needsPair(task)) return `${session.draft} / ${session.draft2}`;
+  if (task.type === "choice") return choiceLabel(session.lastChoice);
+  return session.draft || "";
+}
+
+function expectedText(task) {
+  if (task.type === "wall") return "Mauer stimmt";
+  if (task.type === "build") return `${task.answerA} Z, ${task.answerB} E`;
+  if (task.type === "choice") return choiceLabel(task.answer);
+  if (task.answerA != null && task.answerB != null && (task.type === "pair" || task.unit === "pair" || task.type === "change")) {
+    return `${task.answerA} / ${task.answerB}`;
+  }
+  if (task.answer != null) return String(task.answer);
+  if (task.priceText) return task.priceText;
+  return "";
+}
+
+function choiceLabel(choice) {
+  if (choice === "left") return "links";
+  if (choice === "right") return "rechts";
+  if (choice === "equal") return "gleich";
+  return choice || "";
+}
+
 function resolve(ok) {
   const session = state.session;
+  snapshotAnswer(session, current());
   session.pendingOk = ok;
   session.phase = "next";
   if (session.mode === "race") session.message = ok ? "✓" : "·";
@@ -458,9 +506,13 @@ function commitCurrent() {
   session.committed = true;
   const task = current();
   const ms = Date.now() - session.taskStartedAt;
+  const shape = session.loggedShape || {};
   noteAnswer(state.progress, task.skill, Boolean(session.pendingOk), ms, {
     ladder: task.ladder || 1,
     module: task.module,
+    task: shape.task,
+    given: shape.given,
+    expected: shape.expected,
   });
   if (session.pendingOk) session.correct += 1;
   save();
@@ -547,6 +599,7 @@ function continueRound() {
 function pickChoice(choice) {
   const session = state.session;
   if (!session || session.phase !== "ask") return;
+  session.lastChoice = choice;
   const task = current();
   if (checkTask(task, { choice })) resolve(true);
   else {
@@ -682,6 +735,11 @@ function togglePin(id) {
   const skill = ensureSkill(state.progress, id);
   skill.pinned = !skill.pinned;
   save();
+  draw();
+}
+
+function showParentTab(tab) {
+  state.parentTab = tab === "stats" ? "stats" : "overview";
   draw();
 }
 

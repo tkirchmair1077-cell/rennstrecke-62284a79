@@ -543,6 +543,74 @@ h3 { margin: 0; font-size: 1.05rem; }
 .finish { text-align: center; }
 .spacer { height: 20px; flex: none; }
 
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  background: var(--pine);
+}
+
+.tab {
+  flex: 1;
+  min-height: 56px;
+  border-radius: 14px;
+  border: 3px solid #f7f3ea;
+  background: transparent;
+  color: #f7f3ea;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.tab[aria-selected="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.stat-pct {
+  margin: 4px 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.bar {
+  height: 18px;
+  margin-top: 8px;
+  background: #f3d7cc;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-ok {
+  display: block;
+  height: 100%;
+  background: var(--moss);
+}
+
+.chart-wrap {
+  background: var(--card);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 10px;
+}
+
+.day-chart { width: 100%; height: auto; display: block; }
+
 .finish .btn { max-width: 420px; margin-left: auto; margin-right: auto; }
 
 .finish-rider, .podium-wrap { display: flex; justify-content: center; margin: 8px 0 16px; }

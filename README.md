@@ -21,7 +21,7 @@ Das Zahnrad lange drücken und `12 + 7` rechnen. Dort siehst du Genauigkeit pro 
 ## Tests
 
 ```bash
-node --test tests/engine.test.js
+node --test tests/*.test.js
 ```
 
 Die Prüfungen decken die Aufgabengeneratoren ab, besonders Geld, Stellenwert, Zahlenmauern und die Antwortkontrolle.
