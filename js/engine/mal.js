@@ -33,15 +33,24 @@ export function generateMalLadder(level, rng) {
 }
 
 function genSkip(level, rng) {
-  const step = level === 1 ? 2 : level === 2 ? rng.pick(ROWS) : rng.pick([5, 10]);
+  const magnitude = level === 1 ? 2 : level === 2 ? rng.pick(ROWS) : rng.pick([5, 10]);
+  const step = level > 1 && rng.chance(0.35) ? -magnitude : magnitude;
   const shown = 4;
   const maxAnswer = level === 1 ? 20 : 100;
-  const maxStart = maxAnswer - shown * step;
-  const stepsN = Math.max(1, Math.floor(maxStart / step));
-  const start = rng.int(1, stepsN) * step;
+  const abs = Math.abs(step);
+  let start;
+  if (step > 0) {
+    const maxStart = maxAnswer - shown * step;
+    const stepsN = Math.max(1, Math.floor(maxStart / step));
+    start = rng.int(1, stepsN) * step;
+  } else {
+    const minStart = shown * abs;
+    const stepsN = Math.max(1, Math.floor((maxAnswer - minStart) / abs));
+    start = (Math.floor(minStart / abs) + rng.int(0, stepsN)) * abs;
+  }
   const sequence = Array.from({ length: shown }, (_, i) => start + i * step);
   const next = start + shown * step;
-  if (next > maxAnswer) {
+  if (next > maxAnswer || next < 0 || sequence.some((n) => n < 0 || n > 100)) {
     return base("skip-count", level, {
       type: "skip",
       lehrplan: "MA.1.A.2",
@@ -61,7 +70,7 @@ function genSkip(level, rng) {
       sequence,
       blankAt: at,
       answer: sequence[at],
-      prompt: `Welche Zahl fehlt? Zähle in ${STEP_WORD[step]}schritten.`,
+      prompt: `Welche Zahl fehlt? Zähle in ${STEP_WORD[abs]}schritten.`,
     });
   }
   return base("skip-count", level, {
@@ -70,7 +79,9 @@ function genSkip(level, rng) {
     step,
     sequence,
     answer: next,
-    prompt: `Zähle in ${STEP_WORD[step]}schritten. Welche Zahl kommt als Nächstes?`,
+    prompt: step < 0
+      ? `Zähle rückwärts in ${STEP_WORD[abs]}schritten. Welche Zahl kommt als Nächstes?`
+      : `Zähle in ${STEP_WORD[step]}schritten. Welche Zahl kommt als Nächstes?`,
   });
 }
 
@@ -155,7 +166,7 @@ export function validMal(task) {
     return task.answer === task.n * 2 && (task.n <= 10 || task.n % 5 === 0);
   }
   if (task.type === "skip") {
-    if (![2, 5, 10].includes(task.step)) return false;
+    if (![2, 5, 10, -2, -5, -10].includes(task.step)) return false;
     if (!Array.isArray(task.sequence) || task.sequence.length < 3) return false;
     if (!task.sequence.every((n, i) => i === 0 || n === task.sequence[i - 1] + task.step)) return false;
     if (task.sequence.some((n) => n < 0 || n > 100)) return false;

@@ -1,10 +1,12 @@
-const CACHE = "rennstrecke-v6";
+const CACHE = "rennstrecke-v7";
 const NETWORK_MS = 3000;
 
 const ASSETS = [
   "./",
   "./index.html",
   "./css/app.css",
+  "./fonts/nunito-700.woff2",
+  "./fonts/nunito-800.woff2",
   "./manifest.webmanifest",
   "./robots.txt",
   "./icons/icon-192.png",
@@ -26,6 +28,9 @@ const ASSETS = [
   "./js/engine/ladder.js",
   "./js/engine/mal.js",
   "./js/engine/zeit.js",
+  "./js/engine/sprung.js",
+  "./js/engine/fehler.js",
+  "./js/engine/lesen.js",
   "./js/engine/stats.js",
   "./js/ui/dom.js",
   "./js/ui/draw.js",

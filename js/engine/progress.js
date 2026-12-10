@@ -12,7 +12,7 @@ export function freshProgress(now = Date.now()) {
   return {
     v: 1,
     nickname: "",
-    sound: true,
+    sound: false,
     points: 0,
     streak: 0,
     bestStreak: 0,
@@ -74,7 +74,7 @@ export function sanitizeProgress(raw) {
   const base = freshProgress(Number(raw?.createdAt) || Date.now());
   if (!raw || typeof raw !== "object") return base;
   base.nickname = cleanName(raw.nickname);
-  base.sound = raw.sound !== false;
+  base.sound = raw.sound === true;
   base.points = clampInt(raw.points, 0, 1_000_000, 0);
   base.streak = clampInt(raw.streak, 0, 10000, 0);
   base.bestStreak = clampInt(raw.bestStreak, 0, 10000, 0);
@@ -385,10 +385,13 @@ export function planSkills(progress, rng, opts = {}) {
   let pool = Object.keys(SKILLS).filter((id) => {
     const meta = SKILLS[id];
     if (moduleId && meta.module !== moduleId) return false;
+    if (opts.focus === "add" && meta.op !== "add") return false;
+    if (opts.focus === "sub" && meta.op !== "sub") return false;
     if (meta.rappen && !rappen) return false;
     return true;
   });
   if (!pool.length) pool = skillsForModule(moduleId || "rechnen", { rappen });
+  if (!moduleId && !opts.focus) return planCourse(progress, rng, pool, count, rappen);
 
   const weak = pool.filter((id) => isWeak(progress, id));
   const strong = pool.filter((id) => {
@@ -409,8 +412,13 @@ export function planSkills(progress, rng, opts = {}) {
 
   const weakZone = nWeak;
   if (!moduleId || moduleId === "rechnen") {
-    const minSub = opts.race && moduleId === "rechnen" ? 4 : moduleId === "rechnen" ? 3 : 2;
-    ensureFromTail(picked, rng, weakZone, (id) => SKILLS[id].op === "sub", pool.filter((id) => SKILLS[id].op === "sub"), minSub);
+    const minSub = opts.focus === "sub" ? count : opts.race && moduleId === "rechnen" ? 4 : moduleId === "rechnen" ? 3 : 1;
+    const inModule = Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && SKILLS[id].module === moduleId && !(SKILLS[id].rappen && !rappenUnlocked(progress)));
+    const subs = inModule.length ? inModule : Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && !SKILLS[id].rappen);
+    ensureFromTail(picked, rng, weakZone, (id) => SKILLS[id].op === "sub", subs, minSub);
+  } else if (moduleId !== "mauern") {
+    const subs = Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && !SKILLS[id].rappen);
+    ensureFromTail(picked, rng, 0, (id) => SKILLS[id].op === "sub", subs, 1);
   }
   if (!moduleId) {
     const walls = pool.filter((id) => SKILLS[id].module === "mauern");
@@ -429,6 +437,53 @@ export function planSkills(progress, rng, opts = {}) {
     ensureFromTail(picked, rng, weakZone, (id) => SKILLS[id].rappen, pool.filter((id) => SKILLS[id].rappen), 3);
   }
   return picked;
+}
+
+function planCourse(progress, rng, pool, count, rappen) {
+  const rec = pool.filter((id) => SKILLS[id].module === "rechnen");
+  const place = pool.filter((id) => SKILLS[id].module === "stellenwert");
+  const other = pool.filter((id) => SKILLS[id].module !== "rechnen" && SKILLS[id].module !== "stellenwert");
+  const walls = pool.filter((id) => SKILLS[id].module === "mauern");
+  const subs = Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && !(SKILLS[id].rappen && !rappen));
+  if (count === 8 && rec.length && place.length && walls.length) {
+    const weakRec = rec.filter((id) => isWeak(progress, id));
+    const weakPlace = place.filter((id) => isWeak(progress, id));
+    const restRec = rec.filter((id) => !isWeak(progress, id));
+    const restPlace = place.filter((id) => !isWeak(progress, id));
+    return [
+      ...fill(rng, weakRec.filter((id) => SKILLS[id].op === "sub"), 2),
+      ...fill(rng, weakRec.filter((id) => SKILLS[id].op !== "sub"), 1),
+      ...fill(rng, weakPlace.length ? weakPlace : place, 1),
+      ...fill(rng, restRec.length ? restRec : rec, 1),
+      ...fill(rng, restPlace.length ? restPlace : place, 1),
+      rng.pick(walls),
+      rng.pick(other.length ? other : pool),
+    ];
+  }
+  const nRec = Math.round(count * 0.5);
+  const nPlace = Math.round(count * 0.25);
+  const picked = [
+    ...biased(progress, rng, rec, nRec),
+    ...biased(progress, rng, place, nPlace),
+    ...fill(rng, other.length ? other : pool, count - nRec - nPlace),
+  ];
+  while (picked.length < count) picked.push(rng.pick(pool));
+  picked.length = count;
+  ensureFromTail(picked, rng, 0, (id) => SKILLS[id].op === "sub", subs, count >= 10 ? 3 : 2);
+  if (walls.length && !picked.some((id) => SKILLS[id].module === "mauern")) {
+    const idx = picked.findIndex((id) => SKILLS[id].module !== "rechnen" && SKILLS[id].module !== "stellenwert");
+    if (idx >= 0) picked[idx] = rng.pick(walls);
+  }
+  return picked;
+}
+
+function biased(progress, rng, list, n) {
+  const weak = list.filter((id) => isWeak(progress, id));
+  const nWeak = Math.ceil(n / 2);
+  return [
+    ...fill(rng, weak.length ? weak : list, Math.min(n, nWeak)),
+    ...fill(rng, list, Math.max(0, n - nWeak)),
+  ];
 }
 
 function fill(rng, list, n) {

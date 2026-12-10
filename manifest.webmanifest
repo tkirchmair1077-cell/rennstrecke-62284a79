@@ -1,12 +1,12 @@
 {
   "name": "Rennstrecke",
   "short_name": "Rennstrecke",
-  "description": "Rechnen, Zahlenmauern, Stellenwert, Franken, Einmaleins und Uhrzeit auf einer Rennstrecke.",
+  "description": "Rechnen, Zahlenmauern, Stellenwert, Lesen und die Uhr auf einer Rennstrecke.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#efe4cf",
-  "theme_color": "#1e3d32",
+  "background_color": "#f4f7fb",
+  "theme_color": "#3d74f0",
   "lang": "de-CH",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

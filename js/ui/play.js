@@ -29,6 +29,7 @@ function playHeader(state, actions) {
   const session = state.session;
   const mins = Math.floor((Date.now() - session.startedAt) / 60000);
   const clock = session.mode === "train" ? el("span", { class: "clock" }, `${mins} Min.`) : el("span", { class: "clock" }, "Rennen");
+  const run = Math.min(1, session.index / Math.max(1, session.tasks.length));
   return el(
     "header",
     { class: "top" },
@@ -40,6 +41,7 @@ function playHeader(state, actions) {
       el("p", { class: "progress-label" }, `Aufgabe ${session.index + 1} von ${session.tasks.length}`),
     ),
     clock,
+    el("span", { class: "run-bar", style: `--run:${run}` }, el("i")),
   );
 }
 
@@ -56,7 +58,9 @@ function stopOffer(session, actions) {
 
 function taskPane(task, session, actions) {
   const pane = el("div", { class: "task-scroll" });
-  if (task.module !== "rechnen" || task.type === "story") pane.append(el("p", { class: "prompt" }, task.prompt));
+  if (session.cheer) pane.append(el("p", { class: "toast" }, session.cheer));
+  if (task.text) pane.append(el("p", { class: "story-text" }, task.text));
+  if (task.module !== "rechnen" || task.type === "story" || task.type === "audit" || task.type === "pick") pane.append(el("p", { class: "prompt" }, task.prompt));
   pane.append(figure(task, session, actions));
   if (session.message) {
     pane.append(el("p", { class: `banner ${session.pendingOk ? "good" : session.phase === "next" ? "soft" : "bad"}`, "aria-live": "polite" }, session.message));
@@ -69,6 +73,8 @@ function figure(task, session, actions) {
   if (task.type === "story") return el("div");
   if (task.module === "rechnen") return equation(task, session);
   if (task.module === "mal") return malFigure(task, session);
+  if (task.type === "pick") return pickList(task, actions);
+  if (task.type === "audit") return auditFigure(task, session, actions);
   if (task.module === "zeit") return el("div", { class: "clock-card" }, clockSvg(task.showHour, task.showMinute));
   if (task.type === "wall") return wall(task, session, actions);
   if (task.type === "rods" || task.type === "rebundle") return rodsFigure(task.tens, task.ones);
@@ -102,6 +108,35 @@ function malFigure(task, session) {
   const row = el("p", { class: "eq" }, `${task.a} × ${b} = ${c}`);
   if (!task.showGroups) return row;
   return el("div", {}, row, groupsFigure(task.groups, task.per));
+}
+
+function pickList(task, actions) {
+  return el(
+    "div",
+    { class: "pick-list" },
+    ...task.choices.map((choice) => el(
+      "button",
+      { type: "button", class: "btn secondary pick", "data-choice": choice.id, onClick: () => actions.pickChoice(choice.id) },
+      choice.label,
+    )),
+  );
+}
+
+function auditFigure(task, session, actions) {
+  const sign = task.op === "-" ? "−" : "+";
+  const row = el("p", { class: "eq" }, `${task.a} ${sign} ${task.b} = ${task.shown}`);
+  if (session.auditStep === "fix") return row;
+  return el(
+    "div",
+    {},
+    row,
+    el(
+      "div",
+      { class: "pick-list" },
+      el("button", { type: "button", class: "btn", "data-choice": "yes", onClick: () => actions.pickChoice("yes") }, "Stimmt"),
+      el("button", { type: "button", class: "btn secondary", "data-choice": "no", onClick: () => actions.pickChoice("no") }, "Stimmt nicht"),
+    ),
+  );
 }
 
 function equation(task, session) {
@@ -258,7 +293,7 @@ function dock(task, session, actions) {
     box.append(buildDock(session, actions));
     return box;
   }
-  if (task.type === "choice" || (task.type === "shop" && session.shopStep !== "pay")) {
+  if (task.type === "pick" || (task.type === "audit" && session.auditStep !== "fix") || task.type === "choice" || (task.type === "shop" && session.shopStep !== "pay")) {
     box.append(el("p", { class: "sub dock-note" }, task.type === "shop" ? "Tippe einen Artikel." : "Tippe die grössere Menge."));
     return box;
   }

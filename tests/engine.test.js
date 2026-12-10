@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { makeRng } from "../js/engine/rng.js";
 import { SKILLS, MODULES } from "../js/engine/skills.js";
 import { crossesAdd, crossesSub, validArith, generateRechnen } from "../js/engine/rechnen.js";
-import { generateWall, wallOk, canFill, checkBrick, emptyCells, subtractionOf } from "../js/engine/mauern.js";
+import { generateWall, wallOk, canFill, checkBrick, emptyCells, subtractionOf, wallSolvable } from "../js/engine/mauern.js";
 import { canonical, valueOf, checkBuild, generateStellenwert, sameValue } from "../js/engine/stellenwert.js";
 import {
   moneyValue,
@@ -138,9 +138,19 @@ test("number walls only sum two bricks and stay within 100", () => {
             assert.equal(checkBrick(task, r, c, task.grid[r][c] + 1), false);
           }
         }
+        if (skill === "wall-4") {
+          assert.equal(task.given.length, 4);
+          for (const row of task.given) assert.equal(row.filter(Boolean).length, 1);
+          assert.equal(wallSolvable(task), true);
+        }
         const race = generateWall(skill, level, rng, { race: true });
         assert.equal(wallOk(race.grid), true);
-        assert.equal(emptyCells(race, race.grid.map((row) => row.map(() => false))).length, 1);
+        if (skill === "wall-4") {
+          for (const row of race.given) assert.equal(row.filter(Boolean).length, 1);
+          assert.equal(wallSolvable(race), true);
+        } else {
+          assert.equal(emptyCells(race, race.grid.map((row) => row.map(() => false))).length, 1);
+        }
       }
     }
   }
@@ -396,7 +406,9 @@ test("session and race generators return solvable tasks", () => {
   assert.ok(session.some((t) => t.module === "rechnen" && t.op === "-"));
   const race = generateRace(progress, "stellenwert", makeRng(11));
   assert.equal(race.length, 10);
-  assert.ok(race.every((t) => t.module === "stellenwert" && t.race));
+  assert.ok(race.every((t) => t.race));
+  assert.ok(race.filter((t) => t.module === "stellenwert").length >= 9);
+  assert.ok(race.some((t) => t.op === "-"));
   const money = generateRace(progress, "geld", makeRng(12));
   assert.equal(money.length, 10);
   assert.ok(money.every((t) => !SKILLS[t.skill].rappen));
@@ -531,7 +543,8 @@ test("no eszett and no personal names in the app source", () => {
 
 test("service worker lists real files and the new cache", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /rennstrecke-v6/);
+  assert.match(sw, /rennstrecke-v7/);
+  assert.match(sw, /nunito-800\.woff2/);
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /clients\.claim/);
   assert.match(sw, /NETWORK_MS = 3000/);
@@ -673,6 +686,43 @@ test("training stories appear before the last rung and races stay plain", () => 
     assert.equal(race.a - race.b, race.result);
   }
   assert.ok(stories > 0);
+});
+
+test("mixed rounds favour plus, minus and place value and keep a subtraction", () => {
+  const progress = freshProgress();
+  const ids = planSkills(progress, makeRng(3), { count: 8 });
+  const rechnen = ids.filter((id) => SKILLS[id].module === "rechnen").length;
+  const place = ids.filter((id) => SKILLS[id].module === "stellenwert").length;
+  assert.ok(rechnen >= 4);
+  assert.ok(place >= 2);
+  assert.ok(ids.some((id) => SKILLS[id].op === "sub"));
+  const plus = planSkills(progress, makeRng(4), { module: "rechnen", focus: "add", count: 8 });
+  assert.ok(plus.some((id) => SKILLS[id].op === "sub"));
+  assert.ok(plus.filter((id) => SKILLS[id].op === "add").length >= 4);
+});
+
+test("new sheet tasks stay inside the rules", () => {
+  for (let i = 0; i < 20; i++) {
+    const rng = makeRng(`sheet-${i}`);
+    for (const skill of ["jump-up", "jump-down"]) {
+      const task = generateTask(skill, (i % 3) + 1, rng);
+      assert.equal(task.operands.length, 2);
+      assert.equal(checkTask(task, { value: String(task.answer) }), true);
+      assert.equal(/ß/.test(task.prompt), false);
+    }
+    const audit = generateTask(i % 2 ? "audit-sub" : "audit-add", 2, rng);
+    assert.equal(audit.operands.length, 2);
+    assert.equal(checkTask(audit, { choice: audit.answer }), true);
+    assert.equal(checkTask(audit, { value: String(audit.real) }), true);
+    const odd = generateTask("odd-term", 2, rng);
+    assert.equal(odd.operands.length, 2);
+    assert.equal(checkTask(odd, { choice: odd.answer }), true);
+    const read = generateTask("read-q", (i % 3) + 1, rng);
+    assert.ok(read.text.length <= 180);
+    assert.equal(checkTask(read, { choice: read.answer }), true);
+    assert.equal(/ß/.test(read.text + read.prompt), false);
+  }
+  assert.equal(freshProgress().sound, false);
 });
 
 test("whole-franc tasks stay within a 20 franc note", () => {

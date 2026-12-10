@@ -1,6 +1,6 @@
 import { el, svg } from "./dom.js";
-import { riderSvg, numberPad, letterPad, championJerseySvg } from "./draw.js";
-import { MODULES, SKILLS, moduleById } from "../engine/skills.js";
+import { riderSvg, numberPad, letterPad, championJerseySvg, trailIcon } from "./draw.js";
+import { MODULES, SKILLS, TRACK, moduleById, stationById } from "../engine/skills.js";
 import {
   displayName,
   helmetFor,
@@ -19,105 +19,130 @@ import { ladderInfo, ladderMax } from "../engine/ladder.js";
 import { summarize, byStage, byStageLevel, dailySeries, recentWrong } from "../engine/stats.js";
 import { formatMinutes, formatAccuracy, formatWhen, medalLabel, jerseyLabel, rainbowLabel, helmetLabel } from "../engine/format.js";
 
+function courseMark(progress) {
+  const ratios = TRACK.map((stop) => {
+    const max = ladderMax(stop.module);
+    const level = activeLadder(progress, stop.module);
+    return (level - 1) / Math.max(1, max - 1);
+  });
+  return ratios.reduce((sum, n) => sum + n, 0) / ratios.length;
+}
+
 export function renderHome(state, actions) {
   const progress = state.progress;
   const name = displayName(progress);
   const recommend = recommendModule(progress);
-  const helmet = helmetFor(progress.points);
-  const jersey = wornJersey(progress);
-  const badges = [
-    ...progress.jerseys.map((id) => el("span", { class: "pill" }, jerseyLabel(id))),
-    progress.rainbows > 0 ? el("span", { class: "pill rainbow", "data-rainbows": progress.rainbows }, rainbowLabel(progress.rainbows)) : null,
-  ].filter(Boolean);
+  const mark = courseMark(progress);
   return el(
     "div",
     { class: "shell" },
-    header(name, progress, actions),
+    hud(name, progress, actions),
     el(
       "main",
       { class: "screen home-screen" },
       el(
-        "div",
-        { class: "home-layout" },
-        el(
-          "section",
-          { class: "home-lead" },
-          el("p", { class: "hello" }, `Hallo, ${name}!`),
-          el("div", { class: "hero" }, riderSvg({ helmet, jersey, width: 120 }), el(
-            "div",
-            {},
-            el("p", { class: "points" }, `${progress.points} Punkte`),
-            el("p", { class: "sub" }, helmetLabel(helmet)),
-            badges.length ? el("p", { class: "badges" }, ...badges) : el("p", { class: "sub" }, "Sammle Trikots auf der Strecke."),
-          )),
-          todayMs(progress) >= 15 * 60 * 1000 ? el("p", { class: "banner soft" }, "Du hast heute schon eine Weile trainiert. Eine Pause tut gut.") : null,
-          el(
-            "button",
-            { type: "button", class: "btn train-btn", "data-action": "train-mix", onClick: () => actions.startTrain(null) },
-            "Heute trainieren",
-            el("span", { class: "btn-sub" }, "Etwa 5 bis 10 Minuten"),
-          ),
-        ),
-        el("section", { class: "home-trail" }, el("ol", { class: "trail" }, ...MODULES.map((mod) => station(mod, progress, recommend, actions)))),
+        "section",
+        { class: "course", style: `--mark:${mark.toFixed(3)}` },
+        el("div", { class: "course-line", "aria-hidden": "true" }),
+        el("div", { class: "rider-pin" }, riderSvg({
+          helmet: helmetFor(progress.points),
+          jersey: wornJersey(progress),
+          width: 86,
+        })),
+        el("ol", { class: "trail" }, ...TRACK.map((stop) => station(stop, progress, recommend, actions))),
+        el("p", { class: "finish-flag" }, "Ziel"),
+      ),
+      todayMs(progress) >= 15 * 60 * 1000 ? el("p", { class: "banner soft" }, "Du hast heute schon eine Weile trainiert. Eine Pause tut gut.") : null,
+      el(
+        "button",
+        { type: "button", class: "btn train-btn", "data-action": "train-mix", onClick: () => actions.startTrain(null) },
+        "Heute trainieren",
+        el("span", { class: "btn-sub" }, "Etwa 5 bis 10 Minuten"),
       ),
       el("p", { class: "foot" }, "Dein Fortschritt bleibt auf diesem Gerät."),
     ),
   );
 }
 
-function header(name, progress, actions) {
+function hud(name, progress, actions) {
+  const badges = [
+    ...progress.jerseys.map((id) => el("span", { class: "pill" }, jerseyLabel(id))),
+    progress.rainbows > 0 ? el("span", { class: "pill rainbow", "data-rainbows": progress.rainbows }, rainbowLabel(progress.rainbows)) : null,
+  ].filter(Boolean);
   return el(
     "header",
-    { class: "top" },
-    el("p", { class: "brand" }, "Rennstrecke"),
-    el("div", { class: "top-gap" }),
+    { class: "top hud" },
     el(
-      "button",
-      {
-        type: "button",
-        class: `iconbtn gear${backupDue(progress) ? " dot" : ""}`,
-        "data-action": "gear",
-        "aria-label": "Einstellungen",
-        onPointerdown: actions.gearDown,
-        onPointerup: actions.gearUp,
-        onPointercancel: actions.gearCancel,
-        onContextmenu: (event) => event.preventDefault(),
-      },
-      "⚙",
+      "div",
+      { class: "hud-id" },
+      el("p", { class: "brand" }, "Rennstrecke"),
+      el("p", { class: "hello" }, name),
+    ),
+    el(
+      "div",
+      { class: "hud-stats" },
+      el("p", { class: "points hud-chip" }, `${progress.points} Punkte`),
+      el("p", { class: "hud-chip streak" }, `Serie ${progress.streak || 0}`),
+      el("p", { class: "hud-chip jerseys", "data-rainbows": progress.rainbows || 0 }, badges.length ? badges : "Trikots 0"),
+      el(
+        "button",
+        { type: "button", class: "iconbtn sound", "data-action": "sound", onClick: actions.toggleSound },
+        progress.sound ? "Ton an" : "Ton aus",
+      ),
+      gearButton(progress, actions),
     ),
   );
 }
 
-function station(mod, progress, recommend, actions) {
-  const medal = progress.medals[mod.id];
-  const weak = Object.keys(SKILLS).some((id) => SKILLS[id].module === mod.id && !SKILLS[id].rappen && isWeak(progress, id));
+function gearButton(progress, actions) {
+  return el(
+    "button",
+    {
+      type: "button",
+      class: `iconbtn gear${backupDue(progress) ? " dot" : ""}`,
+      "data-action": "gear",
+      "aria-label": "Einstellungen",
+      onPointerdown: actions.gearDown,
+      onPointerup: actions.gearUp,
+      onPointercancel: actions.gearCancel,
+      onContextmenu: (event) => event.preventDefault(),
+    },
+    "⚙",
+  );
+}
+
+function station(stop, progress, recommend, actions) {
+  const level = activeLadder(progress, stop.module);
+  const max = ladderMax(stop.module);
+  const pct = Math.round((level / max) * 100);
+  const medal = progress.medals[stop.module];
   return el(
     "li",
     {},
     el(
       "button",
-      { type: "button", class: "station", "data-stage": mod.id, onClick: () => actions.openStage(mod.id) },
-      el("span", { class: "km" }, mod.km),
+      {
+        type: "button",
+        class: `station hue-${stop.hue}${recommend === stop.module && stop.focus !== "sub" ? " here" : ""}`,
+        "data-stage": stop.id,
+        onClick: () => actions.openStage(stop.id),
+      },
+      el("span", { class: "station-icon" }, trailIcon(stop.id)),
       el(
         "span",
         { class: "station-copy" },
-        el("span", { class: "station-title" }, mod.title),
-        el("span", { class: "station-sub" }, mod.short),
-        el(
-          "span",
-          { class: "station-tags" },
-          recommend === mod.id ? el("span", { class: "pill" }, "Start hier") : null,
-          weak && recommend !== mod.id ? el("span", { class: "pill alt" }, "Üben") : null,
-          medal ? el("span", { class: `pill medal ${medal}` }, medalLabel(medal)) : null,
-          activeLadder(progress, mod.id) > 1 ? el("span", { class: "pill alt" }, `Stufe ${activeLadder(progress, mod.id)}`) : null,
-        ),
+        el("span", { class: "station-title" }, stop.title),
+        el("span", { class: "station-sub" }, stop.short),
+        el("span", { class: "xp", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+        medal ? el("span", { class: `pill medal ${medal}` }, medalLabel(medal)) : null,
       ),
     ),
   );
 }
 
 export function renderStage(state, actions) {
-  const mod = moduleById(state.stageId);
+  const stop = stationById(state.stageId);
+  const mod = moduleById(stop?.module || state.stageId);
   const progress = state.progress;
   const medal = progress.medals[mod.id];
   const rappen = mod.id === "geld" && rappenUnlocked(progress);
@@ -128,15 +153,14 @@ export function renderStage(state, actions) {
       "header",
       { class: "top" },
       el("button", { type: "button", class: "iconbtn", "data-action": "back", onClick: actions.goHome, "aria-label": "Zurück" }, "Zurück"),
-      el("div", { class: "top-title" }, el("p", { class: "kicker" }, mod.lehrplan), el("p", { class: "progress-label" }, mod.title)),
+      el("div", { class: "top-title" }, el("p", { class: "kicker" }, stop?.short || mod.short), el("p", { class: "progress-label" }, stop?.title || mod.title)),
       el("span", { class: "clock" }, medal ? medalLabel(medal) : ""),
     ),
     el(
       "main",
       { class: "screen" },
-      el("h1", {}, mod.title),
-      el("p", { class: "lead" }, mod.blurb),
-      ladderLine(mod.id, progress),
+      el("div", { class: "stage-hero" }, trailIcon(stop?.id || mod.id), el("h1", {}, stop?.title || mod.title)),
+      el("p", { class: "lead" }, stop?.short || mod.blurb),
       mod.id === "geld"
         ? el("p", { class: "sub" }, rappen
           ? "Franken (Fr., CHF) und Rappen (Rp.) sind beide dabei. 1 Fr. = 100 Rp."
@@ -145,8 +169,8 @@ export function renderStage(state, actions) {
       mod.id === "mauern" ? el("p", { class: "sub" }, "Immer nur zwei Steine addieren. Der obere Stein ist ihre Summe.") : null,
       mod.id === "mal" ? el("p", { class: "sub" }, "Nur die Reihen 2, 5 und 10. Lose Punkte bleiben unter 10 und liegen dicht beieinander.") : null,
       mod.id === "zeit" ? el("p", { class: "sub" }, "Volle Stunde: langer Zeiger auf der 12. Halbe Stunde: langer Zeiger auf der 6, das sind 30 Minuten.") : null,
-      el("button", { type: "button", class: "btn", "data-action": "train", onClick: () => actions.startTrain(mod.id) }, "Training"),
-      el("button", { type: "button", class: "btn btn-race", "data-action": "race", onClick: () => actions.startRace(mod.id) }, "Rennen", el("span", { class: "btn-sub" }, "10 Aufgaben, ohne Tipp")),
+      el("button", { type: "button", class: "btn", "data-action": "train", onClick: () => actions.startTrain(stop?.id || mod.id) }, "Training"),
+      el("button", { type: "button", class: "btn btn-race", "data-action": "race", onClick: () => actions.startRace(stop?.id || mod.id) }, "Rennen", el("span", { class: "btn-sub" }, "10 Aufgaben, ohne Tipp")),
     ),
   );
 }
@@ -423,7 +447,7 @@ function skillRow(id, progress, actions) {
     "article",
     { class: `skill${weak ? " weak" : ""}` },
     el("h3", {}, meta.name),
-    el("p", { class: "sub" }, `${meta.lehrplan} · Schwierigkeit ${skill?.level || 1} · ${formatAccuracy(acc)} · ${skill?.seen || 0} Versuche · ${formatMinutes(skill?.timeMs || 0)}`),
+    el("p", { class: "sub" }, `${meta.lehrplan} · ${formatAccuracy(acc)} · ${skill?.seen || 0} Versuche · ${formatMinutes(skill?.timeMs || 0)}`),
     el("button", {
       type: "button",
       class: "btn secondary slim",
@@ -448,6 +472,7 @@ export function renderFinish(state, actions) {
     el(
       "main",
       { class: "screen finish" },
+      el("p", { class: "finish-banner" }, race ? "Ziel" : "Runde"),
       el("h1", {}, race ? finish.podium.label : "Ziel erreicht"),
       el("p", { class: "lead" }, `${finish.correct} von ${finish.total} stimmen.${mod ? ` ${mod.title}.` : ""}`),
       rainbow ? award(progress.rainbows) : null,

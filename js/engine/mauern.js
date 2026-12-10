@@ -38,6 +38,38 @@ function makeBase(rows, level, rng) {
   return [rng.int(1, max), rng.int(1, max), rng.int(1, max), rng.int(1, max)];
 }
 
+export function wallSolvable(task) {
+  const filled = task.grid.map((row) => row.map(() => false));
+  let guard = 0;
+  while (emptyCells(task, filled).length && guard < 40) {
+    const cell = emptyCells(task, filled).find(([r, c]) => canFill(task, filled, r, c));
+    if (!cell) return false;
+    filled[cell[0]][cell[1]] = true;
+    guard += 1;
+  }
+  return emptyCells(task, filled).length === 0;
+}
+
+/** Exactly one given cell in each row, and the gaps can be filled in order. */
+export function revealOnePerRow(grid, rng) {
+  const lens = grid.map((row) => row.length);
+  const total = lens.reduce((product, n) => product * n, 1);
+  const choices = [];
+  for (let n = 0; n < total; n++) {
+    let x = n;
+    const given = grid.map((row) => row.map(() => false));
+    for (let r = 0; r < grid.length; r++) {
+      const c = x % lens[r];
+      x = Math.floor(x / lens[r]);
+      given[r][c] = true;
+    }
+    if (given.every((row) => row.filter(Boolean).length === 1) && wallSolvable({ grid, given })) {
+      choices.push(given);
+    }
+  }
+  return choices.length ? rng.pick(choices) : null;
+}
+
 export function generateWall(skill, level, rng, opts = {}) {
   const lv = level < 2 ? 1 : level > 2 ? 3 : 2;
   const rows = skill === "wall-4" || lv === 3 ? 4 : 3;
@@ -55,11 +87,19 @@ export function generateWall(skill, level, rng, opts = {}) {
     grid = solveFromBase(base);
   }
 
-  const given = grid.map((row, r) => row.map(() => r === grid.length - 1));
-  if (!opts.race && lv === 1 && grid.length === 3) {
-    given[1][0] = true;
+  let given = null;
+  if (grid.length === 4) {
+    given = revealOnePerRow(grid, rng);
+    if (!given) {
+      grid = solveFromBase([2, 3, 2, 3]);
+      given = revealOnePerRow(grid, rng);
+    }
   }
-  if (opts.race) {
+  if (!given) {
+    given = grid.map((row, r) => row.map(() => r === grid.length - 1));
+    if (!opts.race && lv === 1 && grid.length === 3) given[1][0] = true;
+  }
+  if (opts.race && grid.length < 4) {
     const choices = [];
     for (let r = 0; r < grid.length - 1; r++) {
       for (let c = 0; c < grid[r].length; c++) choices.push([r, c]);
@@ -79,9 +119,11 @@ export function generateWall(skill, level, rng, opts = {}) {
     lehrplan: "MA.1.B.1",
     grid,
     given,
-    prompt: opts.race
-      ? "Welcher Stein fehlt? Er ist die Summe der zwei Steine darunter."
-      : "Fülle die leeren Steine. Jeder Stein ist die Summe der zwei Steine darunter.",
+    prompt: grid.length === 4
+      ? "In jeder Reihe steht schon eine Zahl. Fülle den Rest, immer mit zwei Zahlen."
+      : opts.race
+        ? "Welcher Stein fehlt? Er ist die Summe der zwei Steine darunter."
+        : "Fülle die leeren Steine. Jeder Stein ist die Summe der zwei Steine darunter.",
     operands: [2, 2],
   };
 }
