@@ -184,15 +184,15 @@ export function championJerseySvg(width = 168) {
 export function clockSvg(hour, minute, size = 220) {
   const ticks = [];
   for (let i = 0; i < 12; i++) {
+    if (i % 3 === 0) continue;
     const ang = ((i * 30 - 90) * Math.PI) / 180;
-    const inner = i % 3 === 0 ? 34 : 38;
     ticks.push(svg("line", {
-      x1: (50 + inner * Math.cos(ang)).toFixed(1),
-      y1: (50 + inner * Math.sin(ang)).toFixed(1),
+      x1: (50 + 38 * Math.cos(ang)).toFixed(1),
+      y1: (50 + 38 * Math.sin(ang)).toFixed(1),
       x2: (50 + 44 * Math.cos(ang)).toFixed(1),
       y2: (50 + 44 * Math.sin(ang)).toFixed(1),
       stroke: "var(--ink)",
-      "stroke-width": i % 3 === 0 ? 3 : 1.6,
+      "stroke-width": 1.6,
       "stroke-linecap": "round",
     }));
   }
@@ -211,7 +211,13 @@ export function clockSvg(hour, minute, size = 220) {
   const minuteAngle = minute * 6;
   const hourAngle = (hour % 12) * 30 + minute * 0.5;
   const num = (x, y, text) => svg("text", {
-    x, y, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "var(--ink)",
+    x,
+    y,
+    "text-anchor": "middle",
+    "dominant-baseline": "central",
+    "font-size": 11,
+    "font-weight": 800,
+    fill: "var(--ink)",
   }, text);
   return svg(
     "svg",
@@ -225,12 +231,12 @@ export function clockSvg(hour, minute, size = 220) {
     },
     svg("circle", { cx: 50, cy: 50, r: 47, fill: "var(--card)", stroke: "var(--ink)", "stroke-width": 3 }),
     ...ticks,
-    num(50, 16, "12"),
-    num(86, 53, "3"),
-    num(50, 90, "6"),
-    num(14, 53, "9"),
-    hand(26, hourAngle, 4),
-    hand(36, minuteAngle, 2.5),
+    num(50, 30, "12"),
+    num(70, 50, "3"),
+    num(50, 70, "6"),
+    num(30, 50, "9"),
+    hand(20, hourAngle, 4),
+    hand(28, minuteAngle, 2.5),
     svg("circle", { cx: 50, cy: 50, r: 2.4, fill: "var(--ink)" }),
   );
 }

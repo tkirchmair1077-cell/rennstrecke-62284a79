@@ -915,10 +915,24 @@ h3 { margin: 0; font-size: 1.05rem; }
 }
 
 .pill.rainbow {
+  color: #1b2433;
   background:
     linear-gradient(var(--band-blue), var(--band-red), var(--band-black), var(--band-yellow), var(--band-green)) left / 8px 100% no-repeat,
-    var(--jersey-white);
+    #fffdf8;
   padding-left: 14px;
+}
+
+.hud .pill {
+  color: #1b2433;
+  background: #fffdf8;
+  border-color: #1b2433;
+}
+
+.hud .pill.rainbow {
+  color: #1b2433;
+  background:
+    linear-gradient(var(--band-blue), var(--band-red), var(--band-black), var(--band-yellow), var(--band-green)) left / 8px 100% no-repeat,
+    #fffdf8;
 }
 
 .podium-wrap.champion .confetti i:nth-child(5n) { background: var(--band-blue); }
