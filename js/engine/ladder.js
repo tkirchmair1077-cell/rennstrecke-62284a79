@@ -1,11 +1,14 @@
 /** Curriculum rungs on top of the existing stages. Level 1 is today's content. */
 
 import { generateRechnen } from "./rechnen.js";
-import { generateWall, solveFromBase, wallOk } from "./mauern.js";
+import { generateWall, solveFromBase, wallOk, revealOnePerRow } from "./mauern.js";
 import { generateStellenwert, canonical, valueOf } from "./stellenwert.js";
 import { changeCents, greedy, splitCents } from "./geld.js";
 import { generateMalLadder } from "./mal.js";
 import { generateZeitLadder } from "./zeit.js";
+import { generateSprungLadder } from "./sprung.js";
+import { generateFehlerLadder } from "./fehler.js";
+import { generateLesenLadder } from "./lesen.js";
 
 export const LADDERS = {
   rechnen: [
@@ -43,6 +46,21 @@ export const LADDERS = {
     { level: 2, name: "Eine Stunde später", blurb: "Volle Stunde, dann eine Stunde weiter. Nach 12 kommt 1." },
     { level: 3, name: "Halbe Stunden", blurb: "Der lange Zeiger auf der 6. Stunde und 30 Minuten." },
   ],
+  sprung: [
+    { level: 1, name: "Zehn", blurb: "Ein Sprung um 10, vor oder zurück." },
+    { level: 2, name: "Zwanzig", blurb: "Sprünge um 10 oder 20." },
+    { level: 3, name: "Dreissig", blurb: "Sprünge um 10, 20 oder 30." },
+  ],
+  fehler: [
+    { level: 1, name: "Rechnung", blurb: "Stimmt die Rechnung mit zwei Zahlen?" },
+    { level: 2, name: "Gerade", blurb: "Welche von zwei Zahlen ist gerade?" },
+    { level: 3, name: "Folge", blurb: "Welche Zahl passt nicht in die Folge?" },
+  ],
+  lesen: [
+    { level: 1, name: "Ein Satz", blurb: "Ein Satz, dann eine Frage." },
+    { level: 2, name: "Zwei Sätze", blurb: "Zwei Sätze, dann eine Frage." },
+    { level: 3, name: "Genau lesen", blurb: "Zwei Sätze und drei Antworten." },
+  ],
 };
 
 export function ladderMax(moduleId) {
@@ -72,6 +90,9 @@ export function generateLadderTask(moduleId, level, rng, opts = {}) {
   else if (moduleId === "geld") task = genMoney(ladder, rng, opts.kind);
   else if (moduleId === "mal") task = generateMalLadder(ladder, rng);
   else if (moduleId === "zeit") task = generateZeitLadder(ladder, rng);
+  else if (moduleId === "sprung") task = generateSprungLadder(ladder, rng);
+  else if (moduleId === "fehler") task = generateFehlerLadder(ladder, rng);
+  else if (moduleId === "lesen") task = generateLesenLadder(ladder, rng);
   else throw new Error(`no ladder for ${moduleId}`);
   task.ladder = ladder;
   return task;
@@ -162,7 +183,7 @@ function genWall(level, rng, opts) {
   if (level <= 2) {
     const task = generateWall("wall-4", 2, rng, { race: Boolean(opts.race) });
     task.ladder = 2;
-    task.prompt = "Vier Reihen. Jeder Stein ist die Summe der zwei Steine darunter.";
+    task.prompt = "Vier Reihen. In jeder Reihe steht schon eine Zahl. Immer nur zwei Zahlen.";
     return task;
   }
   return generateSubtractionWall(rng, opts);
@@ -182,6 +203,27 @@ export function generateSubtractionWall(rng, opts = {}) {
     }
   }
   if (!grid) grid = solveFromBase(rows === 4 ? [2, 3, 2, 3] : [4, 5, 6]);
+  if (rows === 4) {
+    let mask = revealOnePerRow(grid, rng);
+    if (!mask) {
+      grid = solveFromBase([2, 3, 2, 3]);
+      mask = revealOnePerRow(grid, rng);
+    }
+    if (mask) {
+      return {
+        type: "wall",
+        module: "mauern",
+        skill: "wall-4",
+        level: 3,
+        ladder: 3,
+        lehrplan: "MA.1.B.1",
+        grid,
+        given: mask,
+        prompt: "Ein Wert pro Reihe steht schon. Fülle den Rest, immer mit zwei Zahlen.",
+        operands: [2, 2],
+      };
+    }
+  }
   const given = grid.map((row) => row.map(() => true));
   const baseRow = grid.length - 1;
   const c = rng.int(0, baseRow === 0 ? 0 : grid[baseRow].length - 2);

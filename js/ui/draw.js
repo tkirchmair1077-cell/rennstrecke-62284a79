@@ -184,15 +184,15 @@ export function championJerseySvg(width = 168) {
 export function clockSvg(hour, minute, size = 220) {
   const ticks = [];
   for (let i = 0; i < 12; i++) {
+    if (i % 3 === 0) continue;
     const ang = ((i * 30 - 90) * Math.PI) / 180;
-    const inner = i % 3 === 0 ? 34 : 38;
     ticks.push(svg("line", {
-      x1: (50 + inner * Math.cos(ang)).toFixed(1),
-      y1: (50 + inner * Math.sin(ang)).toFixed(1),
+      x1: (50 + 38 * Math.cos(ang)).toFixed(1),
+      y1: (50 + 38 * Math.sin(ang)).toFixed(1),
       x2: (50 + 44 * Math.cos(ang)).toFixed(1),
       y2: (50 + 44 * Math.sin(ang)).toFixed(1),
       stroke: "var(--ink)",
-      "stroke-width": i % 3 === 0 ? 3 : 1.6,
+      "stroke-width": 1.6,
       "stroke-linecap": "round",
     }));
   }
@@ -211,7 +211,13 @@ export function clockSvg(hour, minute, size = 220) {
   const minuteAngle = minute * 6;
   const hourAngle = (hour % 12) * 30 + minute * 0.5;
   const num = (x, y, text) => svg("text", {
-    x, y, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "var(--ink)",
+    x,
+    y,
+    "text-anchor": "middle",
+    "dominant-baseline": "central",
+    "font-size": 11,
+    "font-weight": 800,
+    fill: "var(--ink)",
   }, text);
   return svg(
     "svg",
@@ -225,12 +231,12 @@ export function clockSvg(hour, minute, size = 220) {
     },
     svg("circle", { cx: 50, cy: 50, r: 47, fill: "var(--card)", stroke: "var(--ink)", "stroke-width": 3 }),
     ...ticks,
-    num(50, 16, "12"),
-    num(86, 53, "3"),
-    num(50, 90, "6"),
-    num(14, 53, "9"),
-    hand(26, hourAngle, 4),
-    hand(36, minuteAngle, 2.5),
+    num(50, 30, "12"),
+    num(70, 50, "3"),
+    num(50, 70, "6"),
+    num(30, 50, "9"),
+    hand(20, hourAngle, 4),
+    hand(28, minuteAngle, 2.5),
     svg("circle", { cx: 50, cy: 50, r: 2.4, fill: "var(--ink)" }),
   );
 }
@@ -254,6 +260,39 @@ export function groupsFigure(groups, per) {
     packs.push(pack);
   }
   return el("div", { class: "groups", "data-groups": count, "data-per": size }, ...packs);
+}
+
+export function trailIcon(id) {
+  const ink = "currentColor";
+  const common = { viewBox: "0 0 48 48", width: 40, height: 40, "aria-hidden": "true", class: "trail-icon" };
+  if (id === "stellenwert") {
+    return svg("svg", common, svg("rect", { x: 8, y: 10, width: 10, height: 28, rx: 3, fill: ink }), svg("circle", { cx: 30, cy: 32, r: 5, fill: ink }), svg("circle", { cx: 40, cy: 32, r: 5, fill: ink }));
+  }
+  if (id === "minus") {
+    return svg("svg", common, svg("rect", { x: 10, y: 21, width: 28, height: 6, rx: 3, fill: ink }));
+  }
+  if (id === "sprung") {
+    return svg("svg", common, svg("path", { d: "M8 34h8l6-16 6 16h8", fill: "none", stroke: ink, "stroke-width": 4, "stroke-linejoin": "round" }));
+  }
+  if (id === "mauern") {
+    return svg("svg", common, svg("rect", { x: 18, y: 8, width: 12, height: 10, rx: 2, fill: ink }), svg("rect", { x: 10, y: 20, width: 12, height: 10, rx: 2, fill: ink }), svg("rect", { x: 26, y: 20, width: 12, height: 10, rx: 2, fill: ink }));
+  }
+  if (id === "fehler") {
+    return svg("svg", common, svg("circle", { cx: 24, cy: 24, r: 14, fill: "none", stroke: ink, "stroke-width": 4 }), svg("path", { d: "M16 16l16 16M32 16L16 32", fill: "none", stroke: ink, "stroke-width": 4 }));
+  }
+  if (id === "mal") {
+    return svg("svg", common, svg("path", { d: "M14 14l20 20M34 14L14 34", fill: "none", stroke: ink, "stroke-width": 4, "stroke-linecap": "round" }));
+  }
+  if (id === "lesen") {
+    return svg("svg", common, svg("path", { d: "M8 14h14c4 6 4 14 0 20H8zM40 14H26c-4 6-4 14 0 20h14z", fill: "none", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "geld") {
+    return svg("svg", common, svg("circle", { cx: 24, cy: 24, r: 14, fill: "none", stroke: ink, "stroke-width": 4 }), svg("path", { d: "M24 14v20M18 20h8a4 4 0 010 8h-6", fill: "none", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "zeit") {
+    return svg("svg", common, svg("circle", { cx: 24, cy: 24, r: 14, fill: "none", stroke: ink, "stroke-width": 4 }), svg("path", { d: "M24 16v9l6 4", fill: "none", stroke: ink, "stroke-width": 3, "stroke-linecap": "round" }));
+  }
+  return svg("svg", common, svg("path", { d: "M14 24h20M24 14v20", fill: "none", stroke: ink, "stroke-width": 4, "stroke-linecap": "round" }));
 }
 
 export function numberPad(onKey, { okLabel = "OK" } = {}) {

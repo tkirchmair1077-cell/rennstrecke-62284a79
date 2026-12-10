@@ -7,6 +7,9 @@ import { checkGeld } from "./geld.js";
 import { generateGeld } from "./geld.js";
 import { generateMal } from "./mal.js";
 import { generateZeit } from "./zeit.js";
+import { generateSprung } from "./sprung.js";
+import { generateFehler } from "./fehler.js";
+import { generateLesen } from "./lesen.js";
 import { levelOf, planSkills, activeLadder, weakestLevel } from "./progress.js";
 import { SKILLS } from "./skills.js";
 import { generateLadderTask } from "./ladder.js";
@@ -23,6 +26,9 @@ export function generateTask(skillId, level, rng, opts = {}) {
   else if (meta.module === "geld") task = generateGeld(skillId, level, rng);
   else if (meta.module === "mal") task = generateMal(skillId, level, rng);
   else if (meta.module === "zeit") task = generateZeit(skillId, level, rng);
+  else if (meta.module === "sprung") task = generateSprung(skillId, level, rng);
+  else if (meta.module === "fehler") task = generateFehler(skillId, level, rng);
+  else if (meta.module === "lesen") task = generateLesen(skillId, level, rng);
   else throw new Error(`unknown module ${meta.module}`);
   task.id = `${skillId}-${seq++}`;
   task.race = Boolean(opts.race);
@@ -48,9 +54,9 @@ export function generateSession(progress, rng, opts = {}) {
   return ids.map((id, index) => realize(progress, id, rng, { race: false, index, count }));
 }
 
-export function generateRace(progress, moduleId, rng) {
+export function generateRace(progress, moduleId, rng, opts = {}) {
   const count = 10;
-  const ids = planSkills(progress, rng, { module: moduleId, race: true, count });
+  const ids = planSkills(progress, rng, { module: moduleId, race: true, count, focus: opts.focus || null });
   return ids.map((id, index) => realize(progress, id, rng, { race: true, index, count }));
 }
 
@@ -70,7 +76,12 @@ export function checkTask(task, input) {
   if (task.type === "wall") return false;
   if (task.module === "stellenwert") return checkPlace(task, input);
   if (task.module === "geld") return checkGeld(task, input);
-  if (task.module === "mal" || task.module === "zeit") return checkScalar(task, input);
+  if (task.module === "mal" || task.module === "zeit" || task.module === "sprung") return checkScalar(task, input);
+  if (task.type === "pick") return input.choice === task.answer;
+  if (task.type === "audit") {
+    if (input.value != null && input.value !== "") return parseWhole(input.value) === task.real;
+    return input.choice === task.answer;
+  }
   return false;
 }
 
@@ -124,6 +135,16 @@ export function hintFor(task, depth, cell) {
   }
   if (task.module === "mal") return hintMal(task, depth);
   if (task.module === "zeit") return hintZeit(task, depth);
+  if (task.module === "sprung") {
+    if (depth >= 2) return `${task.a} ${task.op === "-" ? "−" : "+"} ${task.b} = ${task.answer}. Die Einer bleiben.`;
+    return "Nur die Zehner springen. Die Einer bleiben gleich.";
+  }
+  if (task.module === "fehler") {
+    if (task.type === "audit" && depth >= 2) return `Richtig ist ${task.real}.`;
+    if (task.type === "pick" && depth >= 2 && task.real != null) return `Passend ist ${task.real}.`;
+    return "Schau auf die Zehner und auf das Rechenzeichen.";
+  }
+  if (task.module === "lesen") return depth >= 2 ? "Lies den Satz noch einmal, Wort für Wort." : "Die Antwort steht im Satz.";
   return "";
 }
 

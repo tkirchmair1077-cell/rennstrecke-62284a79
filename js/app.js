@@ -1,5 +1,5 @@
 import { makeRng } from "./engine/rng.js";
-import { moduleById } from "./engine/skills.js";
+import { moduleById, stationById } from "./engine/skills.js";
 import {
   ensureSkill,
   freshProgress,
@@ -178,18 +178,22 @@ function gateKey(key) {
   draw();
 }
 
-function startTrain(moduleId) {
+function startTrain(id) {
+  const station = id ? stationById(id) : null;
+  const moduleId = station?.module || id || null;
   const rng = makeRng(`${Date.now()}-train-${Math.random()}`);
-  const tasks = generateSession(state.progress, rng, { module: moduleId, count: 8 });
-  const mod = moduleId ? moduleById(moduleId) : null;
-  begin("train", moduleId || "mix", mod ? mod.title : "Trainingsrunde", tasks);
+  const tasks = generateSession(state.progress, rng, { module: moduleId, focus: station?.focus || null, count: 8 });
+  const title = station?.title || (moduleId ? moduleById(moduleId)?.title : "Trainingsrunde");
+  begin("train", moduleId || "mix", title || "Trainingsrunde", tasks);
 }
 
-function startRace(moduleId) {
+function startRace(id) {
+  const station = stationById(id);
+  const moduleId = station?.module || id;
   const rng = makeRng(`${Date.now()}-race-${Math.random()}`);
-  const tasks = generateRace(state.progress, moduleId, rng);
+  const tasks = generateRace(state.progress, moduleId, rng, { focus: station?.focus || null });
   const mod = moduleById(moduleId);
-  begin("race", moduleId, `${mod.title} · Rennen`, tasks);
+  begin("race", moduleId, `${station?.title || mod.title} · Rennen`, tasks);
 }
 
 function begin(mode, moduleId, title, tasks) {
@@ -245,6 +249,7 @@ function prepareTask() {
   session.wallShow = {};
   session.wallOk = true;
   session.selected = null;
+  session.auditStep = null;
   session.phase = "ask";
   session.pendingOk = false;
   session.committed = false;
@@ -497,12 +502,14 @@ function weiter() {
   if (!session || session.phase !== "next") return;
   clearTimeout(session.timer);
   commitCurrent();
+  const cheer = session.cheer;
   session.index += 1;
   if (session.index >= session.tasks.length) {
     maybeExtendOrFinish();
     return;
   }
   prepareTask();
+  session.cheer = cheer;
   draw();
 }
 
@@ -513,7 +520,7 @@ function commitCurrent() {
   const task = current();
   const ms = Date.now() - session.taskStartedAt;
   const shape = session.loggedShape || {};
-  noteAnswer(state.progress, task.skill, Boolean(session.pendingOk), ms, {
+  const result = noteAnswer(state.progress, task.skill, Boolean(session.pendingOk), ms, {
     ladder: task.ladder || 1,
     module: task.module,
     task: shape.task,
@@ -521,6 +528,7 @@ function commitCurrent() {
     expected: shape.expected,
   });
   if (session.pendingOk) session.correct += 1;
+  session.cheer = result.levelChange > 0 ? "Geschafft! Du kannst das schon sicherer." : "";
   save();
 }
 
@@ -607,6 +615,15 @@ function pickChoice(choice) {
   if (!session || session.phase !== "ask") return;
   session.lastChoice = choice;
   const task = current();
+  if (task.type === "audit" && session.auditStep !== "fix") {
+    if (choice === task.answer && task.answer === "no") {
+      session.auditStep = "fix";
+      session.message = "Richtig gesehen. Was ist das Ergebnis?";
+      session.draft = "";
+      draw();
+      return;
+    }
+  }
   if (checkTask(task, { choice })) resolve(true);
   else {
     session.attempts += 1;

@@ -5,7 +5,13 @@ export function setMuted(value) {
   muted = Boolean(value);
 }
 
+function pulse(pattern) {
+  if (muted || typeof navigator === "undefined" || !navigator.vibrate) return;
+  try { navigator.vibrate(pattern); } catch { /* optional */ }
+}
+
 export function chime(kind) {
+  pulse(kind === "ok" ? [14] : [18, 36, 18]);
   if (muted) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;

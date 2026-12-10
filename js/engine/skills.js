@@ -49,7 +49,48 @@ export const MODULES = [
     lehrplan: "MA.3.A.1",
     km: "6",
   },
+  {
+    id: "sprung",
+    title: "Zehnersprünge",
+    short: "Plus und minus 10",
+    blurb: "Springe um 10, 20 oder 30. Die Einer bleiben.",
+    lehrplan: "MA.1.A.3",
+    km: "7",
+  },
+  {
+    id: "fehler",
+    title: "Finde den Fehler",
+    short: "Stimmt das?",
+    blurb: "Eine Rechnung oder eine Folge. Stimmt sie, oder ist eine Zahl falsch?",
+    lehrplan: "MA.1.A.3",
+    km: "8",
+  },
+  {
+    id: "lesen",
+    title: "Lese-Runde",
+    short: "Sätze verstehen",
+    blurb: "Lies einen oder zwei Sätze. Tippe die passende Antwort.",
+    lehrplan: "D.2.C.1",
+    km: "9",
+  },
 ];
+
+export const TRACK = [
+  { id: "stellenwert", module: "stellenwert", title: "Zehner und Einer", short: "Stangen und Punkte", hue: "amber" },
+  { id: "rechnen", module: "rechnen", focus: "add", title: "Plus bis 100", short: "Zwei Zahlen dazu", hue: "blue" },
+  { id: "minus", module: "rechnen", focus: "sub", title: "Minus bis 100", short: "Zwei Zahlen weg", hue: "coral" },
+  { id: "sprung", module: "sprung", title: "Zehnersprünge", short: "Um 10, 20 oder 30", hue: "teal" },
+  { id: "mauern", module: "mauern", title: "Zahlenmauer", short: "Immer zwei Steine", hue: "orange" },
+  { id: "fehler", module: "fehler", title: "Finde den Fehler", short: "Stimmt das?", hue: "rose" },
+  { id: "mal", module: "mal", title: "Folgen und Mal", short: "Schritte und Reihen", hue: "violet" },
+  { id: "lesen", module: "lesen", title: "Lesen", short: "Kurze Sätze", hue: "green" },
+  { id: "geld", module: "geld", title: "Franken", short: "Münzen und Rappen", hue: "gold" },
+  { id: "zeit", module: "zeit", title: "Uhr", short: "Volle und halbe Stunden", hue: "cyan" },
+];
+
+export function stationById(id) {
+  return TRACK.find((stop) => stop.id === id) || TRACK.find((stop) => stop.module === id) || null;
+}
 
 export const SKILLS = {
   "add-nocross": {
@@ -296,6 +337,55 @@ export const SKILLS = {
     op: "time",
     name: "Halbe Stunde ablesen",
     lehrplan: "MA.3.A.1",
+    weakSeed: false,
+  },
+  "jump-up": {
+    module: "sprung",
+    op: "add",
+    name: "Zehnersprung vor",
+    lehrplan: "MA.1.A.3",
+    weakSeed: true,
+  },
+  "jump-down": {
+    module: "sprung",
+    op: "sub",
+    name: "Zehnersprung zurück",
+    lehrplan: "MA.1.A.3",
+    weakSeed: true,
+  },
+  "audit-add": {
+    module: "fehler",
+    op: "add",
+    name: "Plus prüfen",
+    lehrplan: "MA.1.A.3",
+    weakSeed: true,
+  },
+  "audit-sub": {
+    module: "fehler",
+    op: "sub",
+    name: "Minus prüfen",
+    lehrplan: "MA.1.A.3",
+    weakSeed: true,
+  },
+  "odd-term": {
+    module: "fehler",
+    op: "place",
+    name: "Zahl in der Folge",
+    lehrplan: "MA.1.A.2",
+    weakSeed: false,
+  },
+  parity: {
+    module: "fehler",
+    op: "place",
+    name: "Gerade Zahl",
+    lehrplan: "MA.1.A.2",
+    weakSeed: false,
+  },
+  "read-q": {
+    module: "lesen",
+    op: "read",
+    name: "Satz verstehen",
+    lehrplan: "D.2.C.1",
     weakSeed: false,
   },
 };
