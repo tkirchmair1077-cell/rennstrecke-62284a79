@@ -328,6 +328,7 @@ function submit() {
     return;
   }
   session.attempts += 1;
+  const had = attemptText(session);
   if (session.mode === "race" || session.attempts >= 2) {
     session.revealed = true;
     if (session.mode !== "race") session.hint = hintFor(task, 2, null);
@@ -335,7 +336,7 @@ function submit() {
     return;
   }
   session.hint = hintFor(task, 1, null);
-  session.message = "Knapp daneben. Versuch es noch einmal.";
+  session.message = had ? `Knapp daneben. Du hattest ${had}. Versuch es noch einmal.` : "Knapp daneben. Versuch es noch einmal.";
   session.draft = "";
   session.draft2 = "";
   chime("no");
@@ -402,10 +403,15 @@ function submitBrick() {
     return;
   }
   session.hint = hintFor(task, 1, [r, c]);
-  session.message = "Schau auf die zwei Steine darunter.";
+  session.message = "Noch nicht. Der Tipp hilft.";
   session.draft = "";
   chime("no");
   draw();
+}
+
+function attemptText(session) {
+  if (session.draft && session.draft2) return `${session.draft} und ${session.draft2}`;
+  return session.draft || session.draft2 || "";
 }
 
 function collectInput() {

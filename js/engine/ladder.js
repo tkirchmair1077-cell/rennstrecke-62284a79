@@ -4,6 +4,8 @@ import { generateRechnen } from "./rechnen.js";
 import { generateWall, solveFromBase, wallOk } from "./mauern.js";
 import { generateStellenwert, canonical, valueOf } from "./stellenwert.js";
 import { changeCents, greedy, splitCents } from "./geld.js";
+import { generateMalLadder } from "./mal.js";
+import { generateZeitLadder } from "./zeit.js";
 
 export const LADDERS = {
   rechnen: [
@@ -31,6 +33,16 @@ export const LADDERS = {
     { level: 2, name: "Gemischt", blurb: "Beträge wie Fr. 3.50 zählen und genau bezahlen." },
     { level: 3, name: "Rückgeld", blurb: "Rückgeld von Fr. 5, 10 oder 20, und der Veloladen mit Rappen." },
   ],
+  mal: [
+    { level: 1, name: "Schritte", blurb: "In Zweier-, Fünfer- und Zehnerschritten weiterzählen." },
+    { level: 2, name: "Gruppen", blurb: "Gleich grosse Gruppen zu 2, 5 oder 10. Höchstens 10 lose Punkte." },
+    { level: 3, name: "Reihen", blurb: "Die Reihen 2, 5 und 10, auch mit einer fehlenden Zahl." },
+  ],
+  zeit: [
+    { level: 1, name: "Volle Stunden", blurb: "Der lange Zeiger auf der 12. Schreibe die Stunde." },
+    { level: 2, name: "Eine Stunde später", blurb: "Volle Stunde, dann eine Stunde weiter. Nach 12 kommt 1." },
+    { level: 3, name: "Halbe Stunden", blurb: "Der lange Zeiger auf der 6. Stunde und 30 Minuten." },
+  ],
 };
 
 export function ladderMax(moduleId) {
@@ -54,23 +66,32 @@ export function formatDecimalFrancs(cents) {
 export function generateLadderTask(moduleId, level, rng, opts = {}) {
   const ladder = level < 2 ? 1 : level;
   let task;
-  if (moduleId === "rechnen") task = genRechnen(ladder, rng, opts.op === "sub" ? "sub" : "add");
+  if (moduleId === "rechnen") task = genRechnen(ladder, rng, opts.op === "sub" ? "sub" : "add", opts);
   else if (moduleId === "mauern") task = genWall(ladder, rng, opts);
   else if (moduleId === "stellenwert") task = genPlace(ladder, rng);
   else if (moduleId === "geld") task = genMoney(ladder, rng, opts.kind);
+  else if (moduleId === "mal") task = generateMalLadder(ladder, rng);
+  else if (moduleId === "zeit") task = generateZeitLadder(ladder, rng);
   else throw new Error(`no ladder for ${moduleId}`);
   task.ladder = ladder;
   return task;
 }
 
-function genRechnen(level, rng, op) {
-  if (level <= 2) return generateRechnen(op === "sub" ? "sub-tens" : "add-tens", 2, rng);
-  if (level === 3) return generateRechnen(op === "sub" ? "sub-to-ten" : "add-to-ten", 2, rng);
-  if (level === 4) return generateRechnen(op === "sub" ? "sub-cross" : "add-cross", 2, rng);
-  if (level === 5) return generateRechnen(op === "sub" ? "sub-nocross" : "add-nocross", 3, rng);
-  if (level === 6) return generateRechnen(op === "sub" ? "sub-cross" : "add-cross", 3, rng);
-  if (level === 7) return genGap(rng, op);
-  return genStory(rng, op);
+function genRechnen(level, rng, op, opts = {}) {
+  let task;
+  if (level <= 2) task = generateRechnen(op === "sub" ? "sub-tens" : "add-tens", 2, rng);
+  else if (level === 3) task = generateRechnen(op === "sub" ? "sub-to-ten" : "add-to-ten", 2, rng);
+  else if (level === 4) task = generateRechnen(op === "sub" ? "sub-cross" : "add-cross", 2, rng);
+  else if (level === 5) task = generateRechnen(op === "sub" ? "sub-nocross" : "add-nocross", 3, rng);
+  else if (level === 6) task = generateRechnen(op === "sub" ? "sub-cross" : "add-cross", 3, rng);
+  else if (level === 7) task = genGap(rng, op);
+  else task = genStory(rng, op);
+  if (!opts.race && level >= 5 && level <= 6 && task.type !== "story" && rng.chance(0.34)) {
+    const tell = op === "sub" ? rng.pick(SUB_STORIES) : rng.pick(ADD_STORIES);
+    task.type = "story";
+    task.prompt = tell(task.a, task.b, task.result);
+  }
+  return task;
 }
 
 function genGap(rng, op) {

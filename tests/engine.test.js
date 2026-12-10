@@ -33,9 +33,13 @@ import {
   clearLadderPin,
   isWeakAt,
   helmetFor,
+  noteTest,
+  wornJersey,
 } from "../js/engine/progress.js";
 import { generateTask, generateSession, generateRace, checkTask, checkWallBrick, parseWhole } from "../js/engine/tasks.js";
 import { generateLadderTask, generateSubtractionWall, formatDecimalFrancs } from "../js/engine/ladder.js";
+import { validMal } from "../js/engine/mal.js";
+import { validZeit } from "../js/engine/zeit.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -525,16 +529,150 @@ test("no eszett and no personal names in the app source", () => {
   }
 });
 
-test("service worker lists real files", () => {
+test("service worker lists real files and the new cache", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  assert.match(sw, /rennstrecke-v5/);
   const body = sw.slice(sw.indexOf("const ASSETS"), sw.indexOf("];"));
   const rels = [...body.matchAll(/"(\.\/[^"]*)"/g)].map((m) => m[1]);
   assert.ok(rels.includes("./"));
   assert.ok(rels.includes("./index.html"));
+  assert.ok(rels.includes("./js/engine/mal.js"));
+  assert.ok(rels.includes("./js/engine/zeit.js"));
   for (const rel of rels) {
     if (rel === "./") continue;
     const file = path.join(root, rel.slice(2));
     assert.equal(fs.existsSync(file), true, rel);
+  }
+  const shipped = walk(root).filter((file) => /\/js\/.+\.js$/.test(file) || file.endsWith(`${path.sep}css${path.sep}app.css`));
+  for (const file of shipped) {
+    const rel = `./${path.relative(root, file).split(path.sep).join("/")}`;
+    assert.ok(rels.includes(rel), rel);
+  }
+});
+
+test("a perfect test stores a rainbow jersey without dropping older fields", () => {
+  const progress = freshProgress();
+  progress.jerseys = ["leader", "climber"];
+  progress.points = 40;
+  const perfect = noteTest(progress, { module: "rechnen", correct: 10, total: 10 });
+  assert.equal(perfect.rainbow, true);
+  assert.equal(perfect.place, 1);
+  assert.equal(progress.rainbows, 1);
+  assert.equal(wornJersey(progress), "rainbow");
+  const again = noteTest(progress, { module: "mal", correct: 10, total: 10 });
+  assert.equal(again.rainbows, 2);
+  const miss = noteTest(progress, { module: "zeit", correct: 9, total: 10 });
+  assert.equal(miss.rainbow, false);
+  assert.equal(progress.rainbows, 2);
+  assert.deepEqual(progress.jerseys, ["leader", "climber"]);
+  assert.ok(progress.points > 40);
+  const saved = sanitizeProgress(JSON.parse(JSON.stringify(progress)));
+  assert.equal(saved.rainbows, 2);
+  assert.equal(saved.tests.filter((row) => row.rainbow).length, 2);
+  assert.equal(saved.tests.at(-1).module, "zeit");
+});
+
+test("old saves keep their keys and default the new fields", () => {
+  const old = {
+    v: 1,
+    nickname: "Luz",
+    points: 87,
+    jerseys: ["climber", "leader", "nope"],
+    medals: { rechnen: "bronze" },
+    skills: {
+      "add-nocross": { level: 2, recent: [true, false], seen: 6, correct: 5, timeMs: 4000 },
+    },
+    ladderReached: { rechnen: 2, mauern: 1, stellenwert: 1, geld: 1 },
+    tests: [{ at: 1700000000000, module: "rechnen", correct: 7, total: 10, place: 2, medal: "silver" }],
+  };
+  const cleaned = sanitizeProgress(old);
+  assert.equal(cleaned.nickname, "Luz");
+  assert.equal(cleaned.points, 87);
+  assert.deepEqual(cleaned.jerseys, ["climber", "leader"]);
+  assert.equal(cleaned.rainbows, 0);
+  assert.equal(cleaned.skills["add-nocross"].level, 2);
+  assert.equal(cleaned.skills["add-nocross"].seen, 6);
+  assert.equal(cleaned.ladderReached.rechnen, 2);
+  assert.equal(cleaned.ladderReached.mal, 1);
+  assert.equal(cleaned.ladderReached.zeit, 1);
+  assert.equal(cleaned.tests[0].rainbow, false);
+  assert.equal(cleaned.medals.rechnen, "bronze");
+  const legacy = sanitizeProgress({ jerseys: ["rainbow", "rainbow", "leader"], rainbows: 1 });
+  assert.equal(legacy.rainbows, 2);
+  assert.deepEqual(legacy.jerseys, ["leader"]);
+});
+
+test("rows 2, 5 and 10 stay inside 100 with packed groups", () => {
+  for (let i = 0; i < 40; i++) {
+    const rng = makeRng(`mal-${i}`);
+    for (const skill of ["skip-count", "double-half", "times-groups", "times-row"]) {
+      for (const level of [1, 2, 3]) {
+        const task = generateTask(skill, level, rng);
+        assert.equal(validMal(task), true, `${skill} ${level}`);
+        assert.equal(/ß/.test(task.prompt), false);
+        assert.equal(checkTask(task, task.type === "pair" ? { a: task.answerA, b: task.answerB } : { value: String(task.answer) }), true);
+        if (task.showGroups) {
+          assert.ok(task.per <= 10);
+          assert.ok(task.groups <= 10);
+          assert.equal(task.groups * task.per, task.answer);
+        }
+      }
+    }
+    const ladder = generateLadderTask("mal", 3, rng);
+    assert.equal(ladder.ladder, 3);
+    assert.equal(validMal(ladder), true);
+    assert.equal(checkTask(ladder, { value: String(ladder.answer + 1) }), false);
+  }
+});
+
+test("clock tasks are full hours, one hour later, or half hours", () => {
+  for (let i = 0; i < 30; i++) {
+    const rng = makeRng(`zeit-${i}`);
+    for (const skill of ["clock-hour", "clock-later", "clock-half"]) {
+      const task = generateTask(skill, (i % 3) + 1, rng);
+      assert.equal(validZeit(task), true, skill);
+      assert.equal(/ß/.test(task.prompt), false);
+      if (task.type === "pair") {
+        assert.equal(checkTask(task, { a: String(task.answerA), b: String(task.answerB) }), true);
+        assert.equal(checkTask(task, { a: String(task.answerA), b: "0" }), false);
+      } else {
+        assert.equal(checkTask(task, { value: String(task.answer) }), true);
+      }
+    }
+    const later = generateLadderTask("zeit", 2, rng);
+    assert.equal(later.skill, "clock-later");
+    assert.equal(later.showMinute, 0);
+    const half = generateLadderTask("zeit", 3, rng);
+    assert.equal(half.showMinute, 30);
+    assert.equal(half.answerB, 30);
+  }
+});
+
+test("training stories appear before the last rung and races stay plain", () => {
+  let stories = 0;
+  for (let i = 0; i < 40; i++) {
+    const rng = makeRng(`story-${i}`);
+    const task = generateLadderTask("rechnen", 5, rng, { op: "add", race: false });
+    assert.equal(task.operands.length, 2);
+    assert.equal(task.a + task.b, task.result);
+    if (task.type === "story") stories += 1;
+    const race = generateLadderTask("rechnen", 6, rng, { op: "sub", race: true });
+    assert.notEqual(race.type, "story");
+    assert.equal(race.a - race.b, race.result);
+  }
+  assert.ok(stories > 0);
+});
+
+test("whole-franc tasks stay within a 20 franc note", () => {
+  for (let i = 0; i < 25; i++) {
+    const rng = makeRng(`note-${i}`);
+    const seen = generateTask("recognize-fr", 3, rng);
+    assert.notEqual(seen.pieceId, "fr50");
+    assert.ok(seen.answer <= 20);
+    const change = generateTask("change-fr", 3, rng);
+    assert.ok(change.paidCents <= 2000);
+    assert.notEqual(change.payPiece, "fr50");
+    assert.equal(checkTask(change, { value: String(change.answer) }), true);
   }
 });
 

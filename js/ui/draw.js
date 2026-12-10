@@ -2,6 +2,18 @@ import { el, svg, bindPiece } from "./dom.js";
 import { pieceById, formatMoney } from "../engine/geld.js";
 
 const HELMETS = { green: "#3f7d4e", blue: "#2c6f9b", orange: "#e07a2f", gold: "#e6b325" };
+const BANDS = ["var(--band-blue)", "var(--band-red)", "var(--band-black)", "var(--band-yellow)", "var(--band-green)"];
+
+function rainbowStripes(x, y, w, h) {
+  const band = h / BANDS.length;
+  return BANDS.map((fill, i) => svg("rect", {
+    x,
+    y: y + i * band,
+    width: w,
+    height: band + 0.4,
+    fill,
+  }));
+}
 
 export function pieceGraphic(piece, size) {
   if (piece.shape === "note") return noteGraphic(piece, size);
@@ -77,12 +89,12 @@ export function rodsFigure(tens, ones, attrs = {}) {
 }
 
 export function riderSvg({ helmet = "green", jersey = "none", width = 150 } = {}) {
-  const shirt = jersey === "leader" ? "#ffd24a" : jersey === "climber" ? "#d4652f" : "#1e3d32";
+  const shirt = jersey === "rainbow" ? "var(--jersey-white)" : jersey === "leader" ? "#ffd24a" : jersey === "climber" ? "#d4652f" : "#1e3d32";
   const helm = HELMETS[helmet] || HELMETS.green;
   const ink = "#1c1915";
   return svg(
     "svg",
-    { viewBox: "0 0 160 150", width, height: Math.round(width * 0.94), "aria-hidden": "true", class: "rider" },
+    { viewBox: "0 0 160 150", width, height: Math.round(width * 0.94), "aria-hidden": "true", class: "rider", "data-jersey": jersey },
     svg("circle", { cx: 34, cy: 118, r: 18, fill: "none", stroke: ink, "stroke-width": 4 }),
     svg("circle", { cx: 118, cy: 118, r: 18, fill: "none", stroke: ink, "stroke-width": 4 }),
     svg("circle", { cx: 34, cy: 118, r: 4, fill: ink }),
@@ -96,6 +108,7 @@ export function riderSvg({ helmet = "green", jersey = "none", width = 150 } = {}
     svg("path", { d: "M70 50c4 4 12 4 16 0", fill: "none", stroke: ink, "stroke-width": 2 }),
     svg("rect", { x: 64, y: 62, width: 30, height: 28, rx: 8, fill: shirt, stroke: ink, "stroke-width": 3 }),
     jersey === "leader" ? svg("rect", { x: 74, y: 62, width: 8, height: 28, fill: "#1e3d32" }) : null,
+    jersey === "rainbow" ? rainbowStripes(67, 65, 24, 22) : null,
     svg("line", { x1: 68, y1: 70, x2: 118, y2: 74, stroke: ink, "stroke-width": 4, "stroke-linecap": "round" }),
     svg("line", { x1: 78, y1: 90, x2: 62, y2: 112, stroke: ink, "stroke-width": 4 }),
     svg("line", { x1: 88, y1: 90, x2: 96, y2: 112, stroke: ink, "stroke-width": 4 }),
@@ -142,6 +155,105 @@ export function itemGraphic(id) {
     return svg("svg", common, svg("circle", { cx: 40, cy: 32, r: 18, fill: "#8ecae6", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M40 18l3 8h8l-6 5 2 8-7-5-7 5 2-8-6-5h8z", fill: "#ffd24a" }));
   }
   return svg("svg", common, svg("circle", { cx: 40, cy: 32, r: 8, fill: "#1e3d32" }), svg("circle", { cx: 18, cy: 32, r: 8, fill: "none", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 62, cy: 32, r: 8, fill: "none", stroke: ink, "stroke-width": 3 }));
+}
+
+/** White jersey, five chest bands. Original drawing, no race-series mark. */
+export function championJerseySvg(width = 168) {
+  const ink = "#1c1915";
+  return svg(
+    "svg",
+    { viewBox: "0 0 180 200", width, height: Math.round(width * (200 / 180)), class: "champion-jersey", role: "img", "aria-label": "Regenbogentrikot" },
+    svg("path", {
+      d: "M48 46 L72 34 L90 52 L108 34 L132 46 L158 78 L136 92 V176 H44 V92 L22 78 Z",
+      fill: "var(--jersey-white)",
+      stroke: ink,
+      "stroke-width": 4,
+      "stroke-linejoin": "round",
+    }),
+    ...rainbowStripes(50, 88, 80, 64),
+    svg("path", {
+      d: "M72 34 L90 52 L108 34",
+      fill: "none",
+      stroke: ink,
+      "stroke-width": 4,
+      "stroke-linejoin": "round",
+    }),
+  );
+}
+
+export function clockSvg(hour, minute, size = 220) {
+  const ticks = [];
+  for (let i = 0; i < 12; i++) {
+    const ang = ((i * 30 - 90) * Math.PI) / 180;
+    const inner = i % 3 === 0 ? 34 : 38;
+    ticks.push(svg("line", {
+      x1: (50 + inner * Math.cos(ang)).toFixed(1),
+      y1: (50 + inner * Math.sin(ang)).toFixed(1),
+      x2: (50 + 44 * Math.cos(ang)).toFixed(1),
+      y2: (50 + 44 * Math.sin(ang)).toFixed(1),
+      stroke: "var(--ink)",
+      "stroke-width": i % 3 === 0 ? 3 : 1.6,
+      "stroke-linecap": "round",
+    }));
+  }
+  const hand = (length, angle, width) => {
+    const rad = ((angle - 90) * Math.PI) / 180;
+    return svg("line", {
+      x1: 50,
+      y1: 50,
+      x2: (50 + length * Math.cos(rad)).toFixed(1),
+      y2: (50 + length * Math.sin(rad)).toFixed(1),
+      stroke: "var(--ink)",
+      "stroke-width": width,
+      "stroke-linecap": "round",
+    });
+  };
+  const minuteAngle = minute * 6;
+  const hourAngle = (hour % 12) * 30 + minute * 0.5;
+  const num = (x, y, text) => svg("text", {
+    x, y, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "var(--ink)",
+  }, text);
+  return svg(
+    "svg",
+    {
+      viewBox: "0 0 100 100",
+      width: size,
+      height: size,
+      class: "clock",
+      role: "img",
+      "aria-label": minute === 0 ? `${hour} Uhr` : `${hour} Uhr ${minute}`,
+    },
+    svg("circle", { cx: 50, cy: 50, r: 47, fill: "var(--card)", stroke: "var(--ink)", "stroke-width": 3 }),
+    ...ticks,
+    num(50, 16, "12"),
+    num(86, 53, "3"),
+    num(50, 90, "6"),
+    num(14, 53, "9"),
+    hand(26, hourAngle, 4),
+    hand(36, minuteAngle, 2.5),
+    svg("circle", { cx: 50, cy: 50, r: 2.4, fill: "var(--ink)" }),
+  );
+}
+
+export function groupsFigure(groups, per) {
+  const count = Math.max(0, groups | 0);
+  const size = Math.max(0, Math.min(10, per | 0));
+  if (size === 10) {
+    const rods = [];
+    for (let i = 0; i < count; i++) {
+      const rod = el("span", { class: "rod", "aria-hidden": "true" });
+      for (let t = 0; t < 10; t++) rod.append(el("i"));
+      rods.push(rod);
+    }
+    return el("div", { class: "groups", "data-groups": count, "data-per": 10 }, ...rods);
+  }
+  const packs = [];
+  for (let g = 0; g < count; g++) {
+    const pack = el("div", { class: "dot-pack", "data-per": size });
+    for (let i = 0; i < size; i++) pack.append(el("span", { class: "dot" }));
+    packs.push(pack);
+  }
+  return el("div", { class: "groups", "data-groups": count, "data-per": size }, ...packs);
 }
 
 export function numberPad(onKey, { okLabel = "OK" } = {}) {

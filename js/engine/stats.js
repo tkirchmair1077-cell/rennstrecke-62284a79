@@ -1,5 +1,7 @@
 /** Pure totals over the on-device answer log. */
 
+import { MODULES } from "./skills.js";
+
 const DAY = 86400000;
 
 export function startOfDay(ts) {
@@ -37,9 +39,9 @@ export function summarize(answers, now = Date.now()) {
 
 export function byStage(answers) {
   const rows = answers || [];
-  return ["rechnen", "mauern", "stellenwert", "geld"].map((moduleId) => ({
-    module: moduleId,
-    ...tally(rows.filter((row) => row.module === moduleId)),
+  return MODULES.map((mod) => ({
+    module: mod.id,
+    ...tally(rows.filter((row) => row.module === mod.id)),
   }));
 }
 
@@ -53,7 +55,7 @@ export function byStageLevel(answers) {
     if (!seen.has(key)) seen.set(key, { module: row.module, ladder, rows: [] });
     seen.get(key).rows.push(row);
   }
-  const order = { rechnen: 0, mauern: 1, stellenwert: 2, geld: 3 };
+  const order = Object.fromEntries(MODULES.map((mod, index) => [mod.id, index]));
   return [...seen.values()]
     .map((bucket) => ({ module: bucket.module, ladder: bucket.ladder, ...tally(bucket.rows) }))
     .sort((a, b) => order[a.module] - order[b.module] || a.ladder - b.ladder);
