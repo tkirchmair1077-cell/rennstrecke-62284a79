@@ -810,8 +810,32 @@ document.addEventListener("keydown", (event) => {
 });
 
 if ("serviceWorker" in navigator) {
+  const reloadFlag = "rennstrecke-sw-reload";
+  let reloading = false;
+  const fromReload = sessionStorage.getItem(reloadFlag) === "1";
+  if (fromReload) sessionStorage.removeItem(reloadFlag);
+  let shown = false;
+  window.addEventListener("pageshow", () => {
+    shown = true;
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloading) return;
+    if (fromReload && !shown) return;
+    reloading = true;
+    sessionStorage.setItem(reloadFlag, "1");
+    window.location.reload();
+  });
+
+  const track = (reg) => {
+    const refresh = () => reg.update().catch(() => {});
+    refresh();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refresh();
+    });
+  };
+
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js").then(track).catch(() => {});
   });
 }
 

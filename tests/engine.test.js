@@ -531,7 +531,19 @@ test("no eszett and no personal names in the app source", () => {
 
 test("service worker lists real files and the new cache", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /rennstrecke-v5/);
+  assert.match(sw, /rennstrecke-v6/);
+  assert.match(sw, /skipWaiting/);
+  assert.match(sw, /clients\.claim/);
+  assert.match(sw, /NETWORK_MS = 3000/);
+  assert.match(sw, /networkFirst/);
+  assert.match(sw, /cacheFirst/);
+  const app = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+  assert.match(app, /controllerchange/);
+  assert.match(app, /reg\.update\(\)/);
+  assert.match(app, /visibilitychange/);
+  assert.match(app, /rennstrecke-sw-reload/);
+  const storage = fs.readFileSync(path.join(root, "js/storage.js"), "utf8");
+  assert.match(storage, /rennstrecke-progress-v1/);
   const body = sw.slice(sw.indexOf("const ASSETS"), sw.indexOf("];"));
   const rels = [...body.matchAll(/"(\.\/[^"]*)"/g)].map((m) => m[1]);
   assert.ok(rels.includes("./"));
