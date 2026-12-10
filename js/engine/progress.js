@@ -1,6 +1,6 @@
 /** Progress model. Everything stays on the device; this module is pure. */
 
-import { SKILLS, skillsForModule, MODULES } from "./skills.js";
+import { SKILLS, skillsForModule, MODULES, MODULE_IDS } from "./skills.js";
 import { ladderMax } from "./ladder.js";
 
 export const WEAK_LINE = 0.75;
@@ -17,6 +17,7 @@ export function freshProgress(now = Date.now()) {
     streak: 0,
     bestStreak: 0,
     jerseys: [],
+    rainbows: 0,
     medals: {},
     bestCorrect: {},
     tests: [],
@@ -26,7 +27,7 @@ export function freshProgress(now = Date.now()) {
     lastBackupAt: null,
     rappenOn: false,
     rappenHide: false,
-    ladderReached: { rechnen: 1, mauern: 1, stellenwert: 1, geld: 1 },
+    ladderReached: emptyLadders(),
     ladderPin: {},
     ladderLog: {},
     lanes: {},
@@ -77,7 +78,10 @@ export function sanitizeProgress(raw) {
   base.points = clampInt(raw.points, 0, 1_000_000, 0);
   base.streak = clampInt(raw.streak, 0, 10000, 0);
   base.bestStreak = clampInt(raw.bestStreak, 0, 10000, 0);
-  base.jerseys = Array.isArray(raw.jerseys) ? raw.jerseys.filter((j) => j === "leader" || j === "climber") : [];
+  const rawJerseys = Array.isArray(raw.jerseys) ? raw.jerseys : [];
+  base.jerseys = rawJerseys.filter((j) => j === "leader" || j === "climber");
+  const legacyRainbows = rawJerseys.filter((j) => j === "rainbow").length;
+  base.rainbows = Math.max(clampInt(raw.rainbows, 0, 10000, 0), legacyRainbows);
   base.totalMs = clampInt(raw.totalMs, 0, 1e12, 0);
   base.lastBackupAt = Number.isFinite(raw.lastBackupAt) ? raw.lastBackupAt : null;
   base.rappenOn = Boolean(raw.rappenOn);
@@ -92,24 +96,25 @@ export function sanitizeProgress(raw) {
     if (raw.skills && raw.skills[id]) base.skills[id] = sanitizeSkill(raw.skills[id]);
   }
   if (raw.medals && typeof raw.medals === "object") {
-    for (const key of ["rechnen", "mauern", "stellenwert", "geld"]) {
+    for (const key of MODULE_IDS) {
       const medal = raw.medals[key];
       if (MEDAL_RANK[medal]) base.medals[key] = medal;
     }
   }
   if (raw.bestCorrect && typeof raw.bestCorrect === "object") {
-    for (const key of ["rechnen", "mauern", "stellenwert", "geld"]) {
+    for (const key of MODULE_IDS) {
       base.bestCorrect[key] = clampInt(raw.bestCorrect[key], 0, 10, 0);
     }
   }
   if (Array.isArray(raw.tests)) {
     base.tests = raw.tests.slice(-40).map((t) => ({
       at: Number(t.at) || Date.now(),
-      module: ["rechnen", "mauern", "stellenwert", "geld"].includes(t.module) ? t.module : "rechnen",
+      module: MODULE_IDS.includes(t.module) ? t.module : "rechnen",
       correct: clampInt(t.correct, 0, 10, 0),
       total: 10,
       place: clampInt(t.place, 0, 3, 0),
       medal: MEDAL_RANK[t.medal] ? t.medal : "finisher",
+      rainbow: Boolean(t.rainbow),
     }));
   }
   if (Array.isArray(raw.sessions)) {
@@ -125,17 +130,21 @@ export function sanitizeProgress(raw) {
   return base;
 }
 
+function emptyLadders() {
+  return Object.fromEntries(MODULE_IDS.map((id) => [id, 1]));
+}
+
 function sanitizeLadders(raw) {
-  const out = { rechnen: 1, mauern: 1, stellenwert: 1, geld: 1 };
+  const out = emptyLadders();
   if (!raw || typeof raw !== "object") return out;
-  for (const id of Object.keys(out)) out[id] = clampInt(raw[id], 1, ladderMax(id), 1);
+  for (const id of MODULE_IDS) out[id] = clampInt(raw[id], 1, ladderMax(id), 1);
   return out;
 }
 
 function sanitizePins(raw) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
-  for (const id of ["rechnen", "mauern", "stellenwert", "geld"]) {
+  for (const id of MODULE_IDS) {
     if (raw[id] == null || raw[id] === "") continue;
     out[id] = clampInt(raw[id], 1, ladderMax(id), 1);
   }
@@ -145,7 +154,7 @@ function sanitizePins(raw) {
 function sanitizeLog(raw) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
-  for (const id of ["rechnen", "mauern", "stellenwert", "geld"]) {
+  for (const id of MODULE_IDS) {
     const bucket = raw[id];
     if (!bucket || typeof bucket !== "object") continue;
     out[id] = {};
@@ -182,7 +191,6 @@ function sanitizeLanes(raw) {
 }
 
 const ANSWER_CAP = 2000;
-const MODULE_IDS = ["rechnen", "mauern", "stellenwert", "geld"];
 
 function clipText(value, max) {
   return String(value ?? "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -333,6 +341,13 @@ export function rappenUnlocked(progress) {
   if (progress.rappenOn) return true;
   if (progress.medals?.geld) return true;
   return francCorrect(progress) >= 12;
+}
+
+export function wornJersey(progress) {
+  if ((progress?.rainbows || 0) > 0) return "rainbow";
+  if (progress?.jerseys?.includes("leader")) return "leader";
+  if (progress?.jerseys?.includes("climber")) return "climber";
+  return "none";
 }
 
 export function helmetFor(points) {
@@ -519,14 +534,18 @@ export function noteAnswer(progress, skillId, correct, ms, meta) {
 }
 
 export function noteTest(progress, result) {
-  const placed = placeFor(result.correct, result.total || 10);
+  const total = result.total || 10;
+  const placed = placeFor(result.correct, total);
+  const perfect = total > 0 && result.correct === total;
+  if (perfect) progress.rainbows = (progress.rainbows || 0) + 1;
   const row = {
     at: result.at || Date.now(),
     module: result.module,
     correct: result.correct,
-    total: result.total || 10,
+    total,
     place: placed.place,
     medal: placed.medal,
+    rainbow: perfect,
   };
   progress.tests.push(row);
   if (progress.tests.length > 40) progress.tests.shift();
@@ -538,7 +557,7 @@ export function noteTest(progress, result) {
   if (result.correct > best) progress.bestCorrect[result.module] = result.correct;
   const bonus = { gold: 50, silver: 30, bronze: 20, finisher: 10 }[placed.medal] || 0;
   progress.points += bonus;
-  return { ...placed, bonus };
+  return { ...placed, bonus, rainbow: perfect, rainbows: progress.rainbows || 0 };
 }
 
 export function noteSession(progress, session) {

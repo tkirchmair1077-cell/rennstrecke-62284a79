@@ -32,7 +32,15 @@ export function medalLabel(medal) {
 export function jerseyLabel(id) {
   if (id === "leader") return "Führungstrikot";
   if (id === "climber") return "Bergtrikot";
+  if (id === "rainbow") return "Regenbogentrikot";
   return id;
+}
+
+export function rainbowLabel(count) {
+  const n = Number(count) || 0;
+  if (n <= 0) return "";
+  if (n === 1) return "Regenbogentrikot";
+  return `Regenbogentrikot · ${n}`;
 }
 
 export function helmetLabel(id) {

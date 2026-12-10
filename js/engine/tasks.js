@@ -5,6 +5,8 @@ import { generateWall, checkBrick, hintWall, canFill, emptyCells } from "./mauer
 import { generateStellenwert, checkBuild } from "./stellenwert.js";
 import { checkGeld } from "./geld.js";
 import { generateGeld } from "./geld.js";
+import { generateMal } from "./mal.js";
+import { generateZeit } from "./zeit.js";
 import { levelOf, planSkills, activeLadder, weakestLevel } from "./progress.js";
 import { SKILLS } from "./skills.js";
 import { generateLadderTask } from "./ladder.js";
@@ -19,6 +21,8 @@ export function generateTask(skillId, level, rng, opts = {}) {
   else if (meta.module === "mauern") task = generateWall(skillId, level, rng, { race: Boolean(opts.race) });
   else if (meta.module === "stellenwert") task = generateStellenwert(skillId, level, rng);
   else if (meta.module === "geld") task = generateGeld(skillId, level, rng);
+  else if (meta.module === "mal") task = generateMal(skillId, level, rng);
+  else if (meta.module === "zeit") task = generateZeit(skillId, level, rng);
   else throw new Error(`unknown module ${meta.module}`);
   task.id = `${skillId}-${seq++}`;
   task.race = Boolean(opts.race);
@@ -66,7 +70,15 @@ export function checkTask(task, input) {
   if (task.type === "wall") return false;
   if (task.module === "stellenwert") return checkPlace(task, input);
   if (task.module === "geld") return checkGeld(task, input);
+  if (task.module === "mal" || task.module === "zeit") return checkScalar(task, input);
   return false;
+}
+
+function checkScalar(task, input) {
+  if (task.type === "pair") {
+    return parseWhole(input.a) === task.answerA && parseWhole(input.b) === task.answerB;
+  }
+  return parseWhole(input.value) === task.answer;
 }
 
 function checkPlace(task, input) {
@@ -110,7 +122,45 @@ export function hintFor(task, depth, cell) {
     }
     return "Zähle langsam. 1 Fr. = 100 Rp. ½ Fr. = 50 Rp.";
   }
+  if (task.module === "mal") return hintMal(task, depth);
+  if (task.module === "zeit") return hintZeit(task, depth);
   return "";
+}
+
+function hintMal(task, depth) {
+  if (task.type === "double") {
+    if (depth >= 2) {
+      return task.kind === "half" ? `Die Hälfte von ${task.n} ist ${task.answer}.` : `Das Doppelte von ${task.n} ist ${task.answer}.`;
+    }
+    return task.kind === "half" ? "Teile in zwei gleich grosse Teile." : "Nimm die Zahl zweimal.";
+  }
+  if (task.type === "skip") {
+    const word = task.step === 2 ? "Zweier" : task.step === 5 ? "Fünfer" : "Zehner";
+    if (depth >= 2) return `In ${word}schritten weiter: ${task.answer}.`;
+    return `Zähle in ${word}schritten. Immer plus ${task.step}.`;
+  }
+  if (task.blank === "b") {
+    const word = { 2: "Zweier", 5: "Fünfer", 10: "Zehner" }[task.a] || "gleich grossen";
+    if (depth >= 2) return `${task.a} × ${task.b} = ${task.product}.`;
+    return `Zähle in ${word}schritten bis ${task.product}.`;
+  }
+  if (depth >= 2) return `${task.a} × ${task.b} = ${task.product}.`;
+  if (task.per === 2) return "Das ist Verdoppeln. Zähle die Gruppen.";
+  if (task.per === 10) return "Jede Stange ist ein Zehner, also 10.";
+  return "Jede Gruppe ist gleich gross. Zähle die Gruppen.";
+}
+
+function hintZeit(task, depth) {
+  if (task.type === "pair") {
+    if (depth >= 2) return `${task.answerA} Uhr und ${task.answerB} Minuten.`;
+    return "Der lange Zeiger auf der 6 heisst 30 Minuten. Der kurze Zeiger zeigt die Stunde.";
+  }
+  if (task.skill === "clock-later") {
+    if (depth >= 2) return `Eine Stunde später ist es ${task.answer} Uhr.`;
+    return "Gehe eine Zahl weiter. Nach 12 kommt wieder 1.";
+  }
+  if (depth >= 2) return `Es ist ${task.answer} Uhr.`;
+  return "Der lange Zeiger auf der 12 heisst volle Stunde. Der kurze Zeiger zeigt die Stunde.";
 }
 
 export { canFill, emptyCells };

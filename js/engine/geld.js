@@ -147,7 +147,7 @@ function moneyTask(skill, level, extra) {
 }
 
 function genRecognizeFr(level, rng) {
-  const ids = level === 1 ? ["fr1", "fr2", "fr5"] : level === 2 ? ["fr1", "fr2", "fr5", "fr10"] : ["fr1", "fr5", "fr10", "fr20", "fr50"];
+  const ids = level === 1 ? ["fr1", "fr2", "fr5"] : level === 2 ? ["fr1", "fr2", "fr5", "fr10"] : ["fr2", "fr5", "fr10", "fr20"];
   const id = rng.pick(ids);
   const cents = pieceById(id).cents;
   return moneyTask("recognize-fr", level, {
@@ -190,8 +190,8 @@ function genPayFr(level, rng) {
 }
 
 function genChangeFr(level, rng) {
-  const paidFr = level === 1 ? rng.pick([5, 10]) : level === 2 ? rng.pick([10, 20]) : rng.pick([20, 50]);
-  const priceFr = rng.int(1, paidFr - 1);
+  const paidFr = level === 1 ? rng.pick([5, 10]) : level === 2 ? rng.pick([10, 20]) : 20;
+  const priceFr = level === 3 ? rng.int(11, 19) : rng.int(1, paidFr - 1);
   const paid = paidFr * 100;
   const price = priceFr * 100;
   const change = changeCents(paid, price);

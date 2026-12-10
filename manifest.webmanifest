@@ -1,7 +1,7 @@
 {
   "name": "Rennstrecke",
   "short_name": "Rennstrecke",
-  "description": "Rechnen, Zahlenmauern, Stellenwert und Franken auf einer Rennstrecke.",
+  "description": "Rechnen, Zahlenmauern, Stellenwert, Franken, Einmaleins und Uhrzeit auf einer Rennstrecke.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

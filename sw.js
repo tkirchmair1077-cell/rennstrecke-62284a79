@@ -1,4 +1,4 @@
-const CACHE = "rennstrecke-v4";
+const CACHE = "rennstrecke-v5";
 
 const ASSETS = [
   "./",
@@ -23,6 +23,8 @@ const ASSETS = [
   "./js/engine/progress.js",
   "./js/engine/tasks.js",
   "./js/engine/ladder.js",
+  "./js/engine/mal.js",
+  "./js/engine/zeit.js",
   "./js/engine/stats.js",
   "./js/ui/dom.js",
   "./js/ui/draw.js",

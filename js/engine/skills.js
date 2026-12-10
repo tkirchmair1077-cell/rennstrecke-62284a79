@@ -33,6 +33,22 @@ export const MODULES = [
     lehrplan: "MA.3.A.1",
     km: "4",
   },
+  {
+    id: "mal",
+    title: "Mal-Runde",
+    short: "Einmaleins 2, 5, 10",
+    blurb: "Schritte, Verdoppeln, Gruppen und die Reihen 2, 5 und 10.",
+    lehrplan: "MA.1.A.3",
+    km: "5",
+  },
+  {
+    id: "zeit",
+    title: "Uhr-Sprint",
+    short: "Volle und halbe Stunden",
+    blurb: "Die Uhr lesen: volle Stunde, eine Stunde später, halbe Stunde.",
+    lehrplan: "MA.3.A.1",
+    km: "6",
+  },
 ];
 
 export const SKILLS = {
@@ -233,11 +249,62 @@ export const SKILLS = {
     lehrplan: "MA.3.A.2 · NMG.6.5",
     rappen: true,
   },
+  "skip-count": {
+    module: "mal",
+    op: "times",
+    name: "In Schritten zählen",
+    lehrplan: "MA.1.A.2",
+    weakSeed: false,
+  },
+  "double-half": {
+    module: "mal",
+    op: "times",
+    name: "Verdoppeln und halbieren",
+    lehrplan: "MA.1.A.3",
+    weakSeed: false,
+  },
+  "times-groups": {
+    module: "mal",
+    op: "times",
+    name: "Gruppen malnehmen",
+    lehrplan: "MA.1.A.3",
+    weakSeed: false,
+  },
+  "times-row": {
+    module: "mal",
+    op: "times",
+    name: "Reihen 2, 5 und 10",
+    lehrplan: "MA.1.A.3",
+    weakSeed: false,
+  },
+  "clock-hour": {
+    module: "zeit",
+    op: "time",
+    name: "Volle Stunde ablesen",
+    lehrplan: "MA.3.A.1",
+    weakSeed: false,
+  },
+  "clock-later": {
+    module: "zeit",
+    op: "time",
+    name: "Eine Stunde später",
+    lehrplan: "MA.3.A.2",
+    weakSeed: false,
+  },
+  "clock-half": {
+    module: "zeit",
+    op: "time",
+    name: "Halbe Stunde ablesen",
+    lehrplan: "MA.3.A.1",
+    weakSeed: false,
+  },
 };
 
 export function moduleById(id) {
   return MODULES.find((m) => m.id === id) || null;
 }
+
+export const MODULE_IDS = MODULES.map((mod) => mod.id);
 
 export function skillsForModule(moduleId, { rappen = false } = {}) {
   return Object.keys(SKILLS).filter((id) => {

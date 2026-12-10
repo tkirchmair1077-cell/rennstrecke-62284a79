@@ -1,5 +1,5 @@
 import { el } from "./dom.js";
-import { pieceButton, staticPiece, rodsFigure, numberPad, itemGraphic, moneyText } from "./draw.js";
+import { pieceButton, staticPiece, rodsFigure, numberPad, itemGraphic, moneyText, clockSvg, groupsFigure } from "./draw.js";
 import { canFill } from "../engine/mauern.js";
 import { formatMoney } from "../engine/geld.js";
 import { formatDecimalFrancs } from "../engine/ladder.js";
@@ -68,6 +68,8 @@ function taskPane(task, session, actions) {
 function figure(task, session, actions) {
   if (task.type === "story") return el("div");
   if (task.module === "rechnen") return equation(task, session);
+  if (task.module === "mal") return malFigure(task, session);
+  if (task.module === "zeit") return el("div", { class: "clock-card" }, clockSvg(task.showHour, task.showMinute));
   if (task.type === "wall") return wall(task, session, actions);
   if (task.type === "rods" || task.type === "rebundle") return rodsFigure(task.tens, task.ones);
   if (task.type === "pair" && task.module === "stellenwert") {
@@ -84,6 +86,22 @@ function figure(task, session, actions) {
   if (task.type === "choice") return compareMoney(task, actions);
   if (task.type === "number" && String(task.prompt).includes("½")) return el("p", { class: "big-num" }, "½ Fr.");
   return el("div");
+}
+
+function malFigure(task, session) {
+  if (task.type === "double") return el("p", { class: "big-num" }, String(task.n));
+  if (task.type === "skip") {
+    const typed = session.phase === "next" && session.revealed ? String(task.answer) : session.draft || "?";
+    const parts = task.sequence.map((n, i) => (task.blankAt === i ? typed : String(n)));
+    if (task.blankAt == null) parts.push(typed);
+    return el("p", { class: "seq" }, parts.join("  "));
+  }
+  const revealed = session.phase === "next" && session.revealed ? String(task.answer) : session.draft || "?";
+  const b = task.blank === "b" ? revealed : String(task.b);
+  const c = task.blank === "c" ? revealed : String(task.product);
+  const row = el("p", { class: "eq" }, `${task.a} × ${b} = ${c}`);
+  if (!task.showGroups) return row;
+  return el("div", {}, row, groupsFigure(task.groups, task.per));
 }
 
 function equation(task, session) {
@@ -290,7 +308,7 @@ function sumCents(ids) {
 }
 
 function pairReadout(task, session, actions) {
-  const labels = task.module === "stellenwert" ? ["Zehner", "Einer"] : ["Fr.", "Rp."];
+  const labels = task.module === "stellenwert" ? ["Zehner", "Einer"] : task.module === "zeit" ? ["Stunden", "Minuten"] : ["Fr.", "Rp."];
   return el(
     "div",
     { class: "pair" },
@@ -309,7 +327,7 @@ function field(label, value, hot, onClick) {
 }
 
 function singleReadout(session, task) {
-  const label = task.unit === "rp" ? "Rp." : task.unit === "fr" ? "Fr." : "Zahl";
+  const label = task.module === "zeit" ? "Uhr" : task.unit === "rp" ? "Rp." : task.unit === "fr" ? "Fr." : "Zahl";
   return el(
     "div",
     { class: "readout solo" },
