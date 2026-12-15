@@ -73,6 +73,14 @@ export const MODULES = [
     lehrplan: "D.2.C.1",
     km: "9",
   },
+  {
+    id: "laenge",
+    title: "Meter und cm",
+    short: "Längen",
+    blurb: "Meter und Zentimeter. 1 m = 100 cm.",
+    lehrplan: "MA.3.A.2",
+    km: "10",
+  },
 ];
 
 export const TRACK = [
@@ -86,6 +94,7 @@ export const TRACK = [
   { id: "lesen", module: "lesen", title: "Lesen", short: "Kurze Sätze", hue: "green" },
   { id: "geld", module: "geld", title: "Franken", short: "Münzen und Rappen", hue: "gold" },
   { id: "zeit", module: "zeit", title: "Uhr", short: "Volle und halbe Stunden", hue: "cyan" },
+  { id: "laenge", module: "laenge", title: "Meter und cm", short: "1 m = 100 cm", hue: "lime" },
 ];
 
 export function stationById(id) {
@@ -386,6 +395,41 @@ export const SKILLS = {
     op: "read",
     name: "Satz verstehen",
     lehrplan: "D.2.C.1",
+    weakSeed: false,
+  },
+  "len-add": {
+    module: "laenge",
+    op: "add",
+    name: "Längen addieren",
+    lehrplan: "MA.3.A.2",
+    weakSeed: false,
+  },
+  "len-sub": {
+    module: "laenge",
+    op: "sub",
+    name: "Längen subtrahieren",
+    lehrplan: "MA.3.A.2",
+    weakSeed: true,
+  },
+  "len-convert": {
+    module: "laenge",
+    op: "measure",
+    name: "Meter und cm umrechnen",
+    lehrplan: "MA.3.A.2",
+    weakSeed: false,
+  },
+  "len-unit": {
+    module: "laenge",
+    op: "measure",
+    name: "Einheit wählen",
+    lehrplan: "MA.3.A.1",
+    weakSeed: false,
+  },
+  "len-compare": {
+    module: "laenge",
+    op: "measure",
+    name: "Längen vergleichen",
+    lehrplan: "MA.3.A.2",
     weakSeed: false,
   },
 };

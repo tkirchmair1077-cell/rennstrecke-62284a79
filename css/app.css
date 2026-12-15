@@ -1041,6 +1041,7 @@ h1, h2, h3, .brand, .hello, .station-title, .btn, .key, .finish-banner, .award-t
 .hue-green .station-icon { background: #1ea86a; }
 .hue-gold .station-icon { background: #f5b400; }
 .hue-cyan .station-icon { background: #14b8c7; }
+.hue-lime .station-icon { background: #3aaa5a; }
 .xp { display: block; height: 8px; border-radius: 999px; background: #e6edf7; overflow: hidden; margin-top: 6px; }
 .xp i { display: block; height: 100%; background: linear-gradient(90deg, #5b8cff, #7cffb2); }
 .finish-flag { margin: 16px 0 0 78px; font-family: var(--display); font-weight: 800; color: #3158d4; }
