@@ -10,6 +10,7 @@ import { generateZeit } from "./zeit.js";
 import { generateSprung } from "./sprung.js";
 import { generateFehler } from "./fehler.js";
 import { generateLesen } from "./lesen.js";
+import { generateLaenge } from "./laenge.js";
 import { levelOf, planSkills, activeLadder, weakestLevel } from "./progress.js";
 import { SKILLS } from "./skills.js";
 import { generateLadderTask } from "./ladder.js";
@@ -29,6 +30,7 @@ export function generateTask(skillId, level, rng, opts = {}) {
   else if (meta.module === "sprung") task = generateSprung(skillId, level, rng);
   else if (meta.module === "fehler") task = generateFehler(skillId, level, rng);
   else if (meta.module === "lesen") task = generateLesen(skillId, level, rng);
+  else if (meta.module === "laenge") task = generateLaenge(skillId, level, rng);
   else throw new Error(`unknown module ${meta.module}`);
   task.id = `${skillId}-${seq++}`;
   task.race = Boolean(opts.race);
@@ -77,6 +79,10 @@ export function checkTask(task, input) {
   if (task.module === "stellenwert") return checkPlace(task, input);
   if (task.module === "geld") return checkGeld(task, input);
   if (task.module === "mal" || task.module === "zeit" || task.module === "sprung") return checkScalar(task, input);
+  if (task.module === "laenge") {
+    if (task.type === "pick") return input.choice === task.answer;
+    return checkScalar(task, input);
+  }
   if (task.type === "pick") return input.choice === task.answer;
   if (task.type === "audit") {
     if (input.value != null && input.value !== "") return parseWhole(input.value) === task.real;
@@ -145,6 +151,11 @@ export function hintFor(task, depth, cell) {
     return "Schau auf die Zehner und auf das Rechenzeichen.";
   }
   if (task.module === "lesen") return depth >= 2 ? "Lies den Satz noch einmal, Wort für Wort." : "Die Antwort steht im Satz.";
+  if (task.module === "laenge") {
+    if (depth >= 2 && task.type === "pair") return `${task.answerA} m und ${task.answerB} cm.`;
+    if (depth >= 2 && task.answer != null && task.type === "number") return `Das sind ${task.answer} ${task.unit === "m" ? "m" : "cm"}.`;
+    return "1 m = 100 cm. Zentimeter sind die kleinen Schritte.";
+  }
   return "";
 }
 

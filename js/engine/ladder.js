@@ -9,6 +9,7 @@ import { generateZeitLadder } from "./zeit.js";
 import { generateSprungLadder } from "./sprung.js";
 import { generateFehlerLadder } from "./fehler.js";
 import { generateLesenLadder } from "./lesen.js";
+import { generateLaengeLadder } from "./laenge.js";
 
 export const LADDERS = {
   rechnen: [
@@ -61,6 +62,11 @@ export const LADDERS = {
     { level: 2, name: "Zwei Sätze", blurb: "Zwei Sätze, dann eine Frage." },
     { level: 3, name: "Genau lesen", blurb: "Zwei Sätze und drei Antworten." },
   ],
+  laenge: [
+    { level: 1, name: "Zentimeter", blurb: "Plus und Minus in cm. 1 m = 100 cm." },
+    { level: 2, name: "Umrechnen", blurb: "Meter und Zentimeter ineinander umrechnen." },
+    { level: 3, name: "Geschichten", blurb: "Trails, Sprünge und die passende Einheit." },
+  ],
 };
 
 export function ladderMax(moduleId) {
@@ -93,6 +99,7 @@ export function generateLadderTask(moduleId, level, rng, opts = {}) {
   else if (moduleId === "sprung") task = generateSprungLadder(ladder, rng);
   else if (moduleId === "fehler") task = generateFehlerLadder(ladder, rng);
   else if (moduleId === "lesen") task = generateLesenLadder(ladder, rng);
+  else if (moduleId === "laenge") task = generateLaengeLadder(ladder, rng);
   else throw new Error(`no ladder for ${moduleId}`);
   task.ladder = ladder;
   return task;

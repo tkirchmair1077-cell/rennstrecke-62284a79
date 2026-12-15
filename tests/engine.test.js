@@ -543,7 +543,7 @@ test("no eszett and no personal names in the app source", () => {
 
 test("service worker lists real files and the new cache", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /rennstrecke-v7/);
+  assert.match(sw, /rennstrecke-v8/);
   assert.match(sw, /nunito-800\.woff2/);
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /clients\.claim/);
@@ -723,6 +723,35 @@ test("new sheet tasks stay inside the rules", () => {
     assert.equal(/ß/.test(read.text + read.prompt), false);
   }
   assert.equal(freshProgress().sound, false);
+});
+
+test("metre and centimetre tasks have one answer and a subtraction in the set", () => {
+  const progress = freshProgress();
+  const ids = planSkills(progress, makeRng("laenge-set"), { module: "laenge", count: 8 });
+  assert.ok(ids.some((id) => SKILLS[id].op === "sub"));
+  for (let i = 0; i < 30; i++) {
+    const rng = makeRng(`laenge-${i}`);
+    for (const skill of ["len-add", "len-sub", "len-convert", "len-unit", "len-compare"]) {
+      const task = generateTask(skill, (i % 3) + 1, rng);
+      assert.equal(/ß/.test(task.prompt), false);
+      if (task.type === "number") {
+        assert.equal(checkTask(task, { value: String(task.answer) }), true);
+        assert.equal(checkTask(task, { value: String(task.answer + 1) }), false);
+        if (task.op === "-") assert.ok(task.a > task.b);
+      } else if (task.type === "pair") {
+        assert.equal(checkTask(task, { a: String(task.answerA), b: String(task.answerB) }), true);
+        assert.equal(checkTask(task, { a: String(task.answerA), b: String(task.answerB + 1) }), false);
+      } else {
+        assert.equal(task.choices.filter((choice) => choice.id === task.answer).length, 1);
+        assert.equal(checkTask(task, { choice: task.answer }), true);
+        assert.equal(checkTask(task, { choice: "nope" }), false);
+      }
+    }
+  }
+  const old = sanitizeProgress({ points: 12, jerseys: ["leader"], ladderReached: { rechnen: 2 } });
+  assert.equal(old.points, 12);
+  assert.equal(old.ladderReached.laenge, 1);
+  assert.ok(old.jerseys.includes("leader"));
 });
 
 test("whole-franc tasks stay within a 20 franc note", () => {

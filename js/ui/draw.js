@@ -289,6 +289,9 @@ export function trailIcon(id) {
   if (id === "geld") {
     return svg("svg", common, svg("circle", { cx: 24, cy: 24, r: 14, fill: "none", stroke: ink, "stroke-width": 4 }), svg("path", { d: "M24 14v20M18 20h8a4 4 0 010 8h-6", fill: "none", stroke: ink, "stroke-width": 3 }));
   }
+  if (id === "laenge") {
+    return svg("svg", common, svg("rect", { x: 8, y: 30, width: 32, height: 8, rx: 2, fill: "none", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M12 30v8M20 30v5M28 30v8M36 30v5", fill: "none", stroke: ink, "stroke-width": 2 }));
+  }
   if (id === "zeit") {
     return svg("svg", common, svg("circle", { cx: 24, cy: 24, r: 14, fill: "none", stroke: ink, "stroke-width": 4 }), svg("path", { d: "M24 16v9l6 4", fill: "none", stroke: ink, "stroke-width": 3, "stroke-linecap": "round" }));
   }

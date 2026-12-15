@@ -417,7 +417,8 @@ export function planSkills(progress, rng, opts = {}) {
     const subs = inModule.length ? inModule : Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && !SKILLS[id].rappen);
     ensureFromTail(picked, rng, weakZone, (id) => SKILLS[id].op === "sub", subs, minSub);
   } else if (moduleId !== "mauern") {
-    const subs = Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && !SKILLS[id].rappen);
+    const inModule = Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && SKILLS[id].module === moduleId && !SKILLS[id].rappen);
+    const subs = inModule.length ? inModule : Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && !SKILLS[id].rappen);
     ensureFromTail(picked, rng, 0, (id) => SKILLS[id].op === "sub", subs, 1);
   }
   if (!moduleId) {

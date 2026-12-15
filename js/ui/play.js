@@ -343,7 +343,7 @@ function sumCents(ids) {
 }
 
 function pairReadout(task, session, actions) {
-  const labels = task.module === "stellenwert" ? ["Zehner", "Einer"] : task.module === "zeit" ? ["Stunden", "Minuten"] : ["Fr.", "Rp."];
+  const labels = task.module === "stellenwert" ? ["Zehner", "Einer"] : task.module === "zeit" ? ["Stunden", "Minuten"] : task.module === "laenge" ? ["m", "cm"] : ["Fr.", "Rp."];
   return el(
     "div",
     { class: "pair" },
@@ -362,7 +362,7 @@ function field(label, value, hot, onClick) {
 }
 
 function singleReadout(session, task) {
-  const label = task.module === "zeit" ? "Uhr" : task.unit === "rp" ? "Rp." : task.unit === "fr" ? "Fr." : "Zahl";
+  const label = task.module === "zeit" ? "Uhr" : task.unit === "m" ? "m" : task.unit === "cm" ? "cm" : task.unit === "rp" ? "Rp." : task.unit === "fr" ? "Fr." : "Zahl";
   return el(
     "div",
     { class: "readout solo" },
