@@ -17,7 +17,7 @@ import {
 } from "../engine/progress.js";
 import { bergJerseyCount, hasBergJersey } from "../engine/climb.js";
 import { ladderInfo, ladderMax } from "../engine/ladder.js";
-import { summarize, byStage, byStageLevel, dailySeries, recentWrong } from "../engine/stats.js";
+import { summarize, byStageLevel, dailySeries, recentWrong, stageAccuracy, accuracyTone, formatStageAccuracy } from "../engine/stats.js";
 import { formatMinutes, formatAccuracy, formatWhen, medalLabel, jerseyLabel, rainbowLabel, bergLabel, tourPlaceLabel, helmetLabel } from "../engine/format.js";
 
 function courseMark(progress) {
@@ -141,6 +141,7 @@ function station(stop, progress, recommend, actions) {
         el("span", { class: "station-title" }, stop.title),
         el("span", { class: "station-sub" }, stop.short),
         el("span", { class: "xp", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
+        stageAccRow(stageAccuracy(progress)[stop.id]),
         medal ? el("span", { class: `pill medal ${medal}` }, medalLabel(medal)) : null,
         hasBergJersey(progress, stop.id) ? el("span", { class: "pill dots", "data-berg-stage": stop.id }, "Gepunktetes Bergtrikot") : null,
       ),
@@ -179,6 +180,7 @@ function tourCard(progress, actions) {
         el("span", { class: "station-title" }, "Le Tour"),
         el("span", { class: "station-sub" }, "Kampf um die Gesamtwertung"),
         el("span", { class: "station-sub" }, place),
+        stageAccRow(stageAccuracy(progress).tour, true),
         progress.gelbesTrikot ? el("span", { class: "pill tour" }, "Gelbes Trikot") : null,
         progress.gelberHelm ? el("span", { class: "pill tour" }, "Gelber Helm") : null,
       ),
@@ -210,6 +212,7 @@ export function renderStage(state, actions) {
       { class: "screen" },
       el("div", { class: "stage-hero" }, trailIcon(stop?.id || mod.id), el("h1", {}, stop?.title || mod.title)),
       el("p", { class: "lead" }, stop?.short || mod.blurb),
+      stageAccRow(stageAccuracy(progress)[stop?.id]),
       mod.id === "geld"
         ? el("p", { class: "sub" }, rappen
           ? "Franken (Fr., CHF) und Rappen (Rp.) sind beide dabei. 1 Fr. = 100 Rp."
@@ -250,6 +253,7 @@ function renderTour(state, actions) {
       { class: "screen" },
       el("div", { class: "stage-hero" }, trailIcon("tour"), el("h1", {}, "Le Tour")),
       el("p", { class: "lead" }, "Le Tour – Kampf um die Gesamtwertung ist ein grosses Rennen. 25 Aufgaben kommen gemischt aus allen Strecken, und alle sind knifflig."),
+      stageAccRow(stageAccuracy(progress).tour, true),
       el("p", { class: "sub" }, "Mehr als 75 Prozent, also 19 oder 20 von 25, gibt den 3. Platz auf dem Podest. Mehr als 80 Prozent, also 21 oder 22 von 25, gibt den 2. Platz. Mehr als 90 Prozent, also 23, 24 oder 25 von 25, gibt den 1. Platz, das Gelbe Trikot und den gelben Helm."),
       progress.leTourBestPlace
         ? el("p", { class: "sub" }, "Du kannst Le Tour noch einmal fahren und deinen Platz verbessern.")
@@ -398,7 +402,6 @@ function overviewPane(state, actions, progress) {
 function statsPane(progress) {
   const answers = progress.answerLog || [];
   const totals = summarize(answers);
-  const stages = byStage(answers);
   const levels = byStageLevel(answers);
   const days = dailySeries(answers);
   const wrong = recentWrong(answers, 20);
@@ -413,7 +416,7 @@ function statsPane(progress) {
       periodCard("Gesamt", totals.all),
     ),
     el("h2", {}, "Nach Strecke"),
-    ...stages.map((row) => stageStat(row)),
+    ...TRACK.map((stop) => stageAccCard(stop, stageAccuracy(progress)[stop.id])),
     el("h2", {}, "Nach Stufe"),
     levels.length
       ? el("div", {}, ...levels.map((row) => stageStat(row, true)))
@@ -452,6 +455,8 @@ function awardStats(progress) {
       )))
       : null,
     el("h2", {}, "Le Tour"),
+    stageAccRow(stageAccuracy(progress).tour, true),
+    accBar("Rennen", stageAccuracy(progress).tour.race),
     el("p", { class: "sub" }, progress.leTourBestPlace
       ? `Bester Platz: ${tourPlaceLabel(progress.leTourBestPlace)}. Bestwert: ${progress.leTourBestCorrect || 0} von 25.`
       : "Noch kein Podest bei Le Tour."),
@@ -476,6 +481,60 @@ function periodCard(title, stat) {
     el("p", { class: "stat-pct" }, stat.total ? formatAccuracy(stat.pct) : "–"),
     el("p", { class: "sub" }, `${stat.total} Antworten`),
     el("p", { class: "sub" }, `${stat.correct} richtig · ${stat.wrong} falsch`),
+  );
+}
+
+function accChip(label, cell) {
+  const tone = accuracyTone(cell?.correct, cell?.total);
+  const text = formatStageAccuracy(cell?.correct, cell?.total);
+  return el(
+    "span",
+    { class: `acc-chip tone-${tone}`, "data-acc": label, "data-tone": tone },
+    el("span", { class: "acc-label" }, label),
+    el("span", { class: "acc-pct" }, text),
+  );
+}
+
+function stageAccRow(acc, tourOnly = false) {
+  if (tourOnly) {
+    return el("span", { class: "acc-row", "data-stage-acc": "tour" }, accChip("Rennen", acc?.race));
+  }
+  return el(
+    "span",
+    { class: "acc-row" },
+    accChip("Training", acc?.train),
+    accChip("Rennen", acc?.race),
+  );
+}
+
+function accBar(label, cell) {
+  const tone = accuracyTone(cell?.correct, cell?.total);
+  const width = cell?.total ? Math.round((cell.correct / cell.total) * 100) : 0;
+  const text = formatStageAccuracy(cell?.correct, cell?.total);
+  return el(
+    "div",
+    { class: "acc-bar-row" },
+    el("p", { class: "sub" }, `${label}: ${text}`),
+    el(
+      "div",
+      { class: `bar tone-${tone}`, role: "img", "aria-label": cell?.total ? `${label} ${text} richtig` : `${label}: noch keine Antworten` },
+      el("span", { class: `bar-ok tone-${tone}`, style: `width:${width}%` }),
+    ),
+  );
+}
+
+function stageAccCard(stop, acc) {
+  const train = acc?.train || { correct: 0, total: 0 };
+  const race = acc?.race || { correct: 0, total: 0 };
+  const total = train.total + race.total;
+  return el(
+    "article",
+    { class: "skill", "data-stage-acc": stop.id },
+    el("h3", {}, stop.title),
+    el("p", { class: "sub" }, total ? `${train.correct + race.correct} richtig · ${total - train.correct - race.correct} falsch` : "Noch keine Antworten"),
+    stageAccRow(acc),
+    accBar("Training", train),
+    accBar("Rennen", race),
   );
 }
 
