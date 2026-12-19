@@ -1,9 +1,9 @@
 import { el, svg } from "./dom.js";
-import { riderSvg, numberPad, letterPad, championJerseySvg, trailIcon } from "./draw.js";
+import { riderSvg, numberPad, letterPad, championJerseySvg, polkaJerseySvg, yellowKitSvg, trailIcon } from "./draw.js";
 import { MODULES, SKILLS, TRACK, moduleById, stationById } from "../engine/skills.js";
 import {
   displayName,
-  helmetFor,
+  helmetWorn,
   wornJersey,
   isWeak,
   accuracyOf,
@@ -15,9 +15,10 @@ import {
   levelStat,
   PARENT_ANSWER,
 } from "../engine/progress.js";
+import { bergJerseyCount, hasBergJersey } from "../engine/climb.js";
 import { ladderInfo, ladderMax } from "../engine/ladder.js";
 import { summarize, byStage, byStageLevel, dailySeries, recentWrong } from "../engine/stats.js";
-import { formatMinutes, formatAccuracy, formatWhen, medalLabel, jerseyLabel, rainbowLabel, helmetLabel } from "../engine/format.js";
+import { formatMinutes, formatAccuracy, formatWhen, medalLabel, jerseyLabel, rainbowLabel, bergLabel, tourPlaceLabel, helmetLabel } from "../engine/format.js";
 
 function courseMark(progress) {
   const ratios = TRACK.map((stop) => {
@@ -45,13 +46,15 @@ export function renderHome(state, actions) {
         { class: "course", style: `--mark:${mark.toFixed(3)}` },
         el("div", { class: "course-line", "aria-hidden": "true" }),
         el("div", { class: "rider-pin" }, riderSvg({
-          helmet: helmetFor(progress.points),
+          helmet: helmetWorn(progress),
           jersey: wornJersey(progress),
           width: 86,
         })),
         el("ol", { class: "trail" }, ...TRACK.map((stop) => station(stop, progress, recommend, actions))),
         el("p", { class: "finish-flag" }, "Ziel"),
       ),
+      awardsStrip(progress),
+      tourCard(progress, actions),
       todayMs(progress) >= 15 * 60 * 1000 ? el("p", { class: "banner soft" }, "Du hast heute schon eine Weile trainiert. Eine Pause tut gut.") : null,
       el(
         "button",
@@ -65,9 +68,13 @@ export function renderHome(state, actions) {
 }
 
 function hud(name, progress, actions) {
+  const bergs = bergJerseyCount(progress);
   const badges = [
     ...progress.jerseys.map((id) => el("span", { class: "pill" }, jerseyLabel(id))),
     progress.rainbows > 0 ? el("span", { class: "pill rainbow", "data-rainbows": progress.rainbows }, rainbowLabel(progress.rainbows)) : null,
+    bergs > 0 ? el("span", { class: "pill dots", "data-berg": bergs }, bergLabel(bergs)) : null,
+    progress.gelbesTrikot ? el("span", { class: "pill tour", "data-yellow": "1" }, "Gelbes Trikot") : null,
+    progress.gelberHelm ? el("span", { class: "pill tour", "data-helm": "1" }, helmetLabel("yellow")) : null,
   ].filter(Boolean);
   return el(
     "header",
@@ -135,17 +142,59 @@ function station(stop, progress, recommend, actions) {
         el("span", { class: "station-sub" }, stop.short),
         el("span", { class: "xp", "aria-hidden": "true" }, el("i", { style: `width:${pct}%` })),
         medal ? el("span", { class: `pill medal ${medal}` }, medalLabel(medal)) : null,
+        hasBergJersey(progress, stop.id) ? el("span", { class: "pill dots", "data-berg-stage": stop.id }, "Gepunktetes Bergtrikot") : null,
+      ),
+    ),
+  );
+}
+
+function awardsStrip(progress) {
+  const bergs = bergJerseyCount(progress);
+  const bits = [];
+  if (bergs) bits.push(bergLabel(bergs));
+  if (progress.leTourBestPlace) bits.push(`Le Tour: ${tourPlaceLabel(progress.leTourBestPlace)}`);
+  if (progress.gelbesTrikot) bits.push("Gelbes Trikot");
+  if (progress.gelberHelm) bits.push("Gelber Helm");
+  if (!bits.length) return null;
+  return el("p", { class: "banner soft awards-line", "data-awards": "1" }, bits.join(" · "));
+}
+
+function tourCard(progress, actions) {
+  const place = progress.leTourBestPlace ? tourPlaceLabel(progress.leTourBestPlace) : "Noch kein Podest";
+  return el(
+    "section",
+    { class: "tour-card" },
+    el(
+      "button",
+      {
+        type: "button",
+        class: "station hue-tour",
+        "data-stage": "tour",
+        onClick: () => actions.openStage("tour"),
+      },
+      el("span", { class: "station-icon" }, trailIcon("tour")),
+      el(
+        "span",
+        { class: "station-copy" },
+        el("span", { class: "station-title" }, "Le Tour"),
+        el("span", { class: "station-sub" }, "Kampf um die Gesamtwertung"),
+        el("span", { class: "station-sub" }, place),
+        progress.gelbesTrikot ? el("span", { class: "pill tour" }, "Gelbes Trikot") : null,
+        progress.gelberHelm ? el("span", { class: "pill tour" }, "Gelber Helm") : null,
       ),
     ),
   );
 }
 
 export function renderStage(state, actions) {
+  if (state.stageId === "tour") return renderTour(state, actions);
   const stop = stationById(state.stageId);
   const mod = moduleById(stop?.module || state.stageId);
   const progress = state.progress;
   const medal = progress.medals[mod.id];
   const rappen = mod.id === "geld" && rappenUnlocked(progress);
+  const bergWon = hasBergJersey(progress, stop?.id);
+  const bergBest = progress.bergBest?.[stop?.id] || 0;
   return el(
     "div",
     { class: "shell" },
@@ -172,6 +221,44 @@ export function renderStage(state, actions) {
       mod.id === "laenge" ? el("p", { class: "sub" }, "1 m = 100 cm. Kleine Dinge misst du in cm, grosse in m.") : null,
       el("button", { type: "button", class: "btn", "data-action": "train", onClick: () => actions.startTrain(stop?.id || mod.id) }, "Training"),
       el("button", { type: "button", class: "btn btn-race", "data-action": "race", onClick: () => actions.startRace(stop?.id || mod.id) }, "Rennen", el("span", { class: "btn-sub" }, "10 Aufgaben, ohne Tipp")),
+      el("h2", {}, "Bergetappe"),
+      el("p", { class: "lead" }, "Die Bergetappe ist ein langer Anstieg auf dieser Strecke. Du fährst 15 Aufgaben. Die erste ist noch sanft, dann wird der Weg mit jeder Aufgabe steiler."),
+      el("p", { class: "sub" }, "Das gepunktete Bergtrikot holst du nur, wenn mehr als 85 Prozent stimmen. Bei 15 Aufgaben heisst das: mindestens 13 richtig. 12 von 15 reichen noch nicht. Das Trikot ist weiss mit roten Punkten. Du darfst die Bergetappe so oft fahren, wie du magst."),
+      bergWon
+        ? el("p", { class: "banner good", "data-berg-won": stop.id }, "Du hast das gepunktete Bergtrikot auf dieser Strecke schon geholt.")
+        : el("p", { class: "sub" }, bergBest ? `Dein bester Anstieg: ${bergBest} von 15.` : "Noch kein gepunktetes Bergtrikot auf dieser Strecke."),
+      el("button", { type: "button", class: "btn btn-berg", "data-action": "berg", onClick: () => actions.startBerg(stop?.id || mod.id) }, "Bergetappe", el("span", { class: "btn-sub" }, "15 Aufgaben, der Anstieg wird steiler")),
+    ),
+  );
+}
+
+function renderTour(state, actions) {
+  const progress = state.progress;
+  const place = progress.leTourBestPlace ? tourPlaceLabel(progress.leTourBestPlace) : "";
+  return el(
+    "div",
+    { class: "shell" },
+    el(
+      "header",
+      { class: "top" },
+      el("button", { type: "button", class: "iconbtn", "data-action": "back", onClick: actions.goHome, "aria-label": "Zurück" }, "Zurück"),
+      el("div", { class: "top-title" }, el("p", { class: "kicker" }, "Gesamtwertung"), el("p", { class: "progress-label" }, "Le Tour")),
+      el("span", { class: "clock" }, place),
+    ),
+    el(
+      "main",
+      { class: "screen" },
+      el("div", { class: "stage-hero" }, trailIcon("tour"), el("h1", {}, "Le Tour")),
+      el("p", { class: "lead" }, "Le Tour – Kampf um die Gesamtwertung ist ein grosses Rennen. 25 Aufgaben kommen gemischt aus allen Strecken, und alle sind knifflig."),
+      el("p", { class: "sub" }, "Mehr als 75 Prozent, also 19 oder 20 von 25, gibt den 3. Platz auf dem Podest. Mehr als 80 Prozent, also 21 oder 22 von 25, gibt den 2. Platz. Mehr als 90 Prozent, also 23, 24 oder 25 von 25, gibt den 1. Platz, das Gelbe Trikot und den gelben Helm."),
+      progress.leTourBestPlace
+        ? el("p", { class: "sub" }, "Du kannst Le Tour noch einmal fahren und deinen Platz verbessern.")
+        : el("p", { class: "sub" }, "Wenn es noch nicht fürs Podest reicht, ist das kein Problem. Du kannst Le Tour noch einmal fahren. Jede Runde macht dich stärker."),
+      progress.leTourBestPlace
+        ? el("p", { class: "banner good", "data-tour-best": progress.leTourBestPlace }, `Dein bester Platz: ${tourPlaceLabel(progress.leTourBestPlace)}.`)
+        : el("p", { class: "sub" }, "Noch kein Podest bei Le Tour."),
+      progress.gelbesTrikot ? el("p", { class: "banner good" }, "Du hast das Gelbe Trikot und den gelben Helm.") : null,
+      el("button", { type: "button", class: "btn btn-race", "data-action": "tour", onClick: () => actions.startTour() }, "Le Tour starten", el("span", { class: "btn-sub" }, "25 Aufgaben aus allen Strecken")),
     ),
   );
 }
@@ -289,6 +376,7 @@ function overviewPane(state, actions, progress) {
           `${formatWhen(t.at)} · ${moduleById(t.module)?.title || t.module}: ${t.correct} von ${t.total}, ${medalLabel(t.medal)}${t.rainbow ? " · Regenbogentrikot" : ""}`,
         )))
         : el("p", { class: "sub" }, "Noch kein Rennen."),
+      ...awardStats(progress),
       el("h2", {}, "Sicherung"),
       el("div", { class: "btn-row" },
         el("button", { type: "button", class: "btn", onClick: actions.exportBackup }, "Sichern"),
@@ -302,7 +390,7 @@ function overviewPane(state, actions, progress) {
       el("h2", {}, "Schalter"),
       el("button", { type: "button", class: "btn secondary", onClick: actions.toggleSound }, progress.sound ? "Ton aus" : "Ton an"),
       el("button", { type: "button", class: "btn secondary", onClick: actions.toggleRappen }, rappenUnlocked(progress) && !progress.rappenHide ? "Rappen ausblenden" : "Rappen freischalten"),
-      el("p", { class: "sub" }, `Eine Trainingsrunde dauert etwa 5 bis 10 Minuten. Ergebnis im Rennen: 9–10 Gold, 7–8 Silber, 5–6 Bronze. 100 % gibt das Regenbogentrikot. Gesammelt: ${progress.rainbows || 0}.`),
+      el("p", { class: "sub" }, `Eine Trainingsrunde dauert etwa 5 bis 10 Minuten. Ergebnis im Rennen: 9–10 Gold, 7–8 Silber, 5–6 Bronze. 100 % gibt das Regenbogentrikot. Gesammelt: ${progress.rainbows || 0}. Bergetappe: mehr als 85 % gibt das gepunktete Bergtrikot. Le Tour: über 75 % Platz 3, über 80 % Platz 2, über 90 % Platz 1 mit Gelbem Trikot und gelbem Helm.`),
       el("button", { type: "button", class: "btn quiet danger", onClick: actions.resetAsk }, state.resetArmed ? "Wirklich löschen" : "Fortschritt löschen"),
   );
 }
@@ -345,7 +433,39 @@ function statsPane(progress) {
         `${formatWhen(t.at)} · ${moduleById(t.module)?.title || t.module}: ${t.correct} von ${t.total}, ${medalLabel(t.medal)}${t.rainbow ? " · Regenbogentrikot" : ""}`,
       )))
       : el("p", { class: "sub" }, "Noch kein Rennen."),
+    ...awardStats(progress),
   );
+}
+
+function awardStats(progress) {
+  const bergs = TRACK.filter((stop) => hasBergJersey(progress, stop.id));
+  return [
+    el("h2", {}, "Bergetappen"),
+    bergs.length
+      ? el("ul", { class: "plain" }, ...bergs.map((stop) => el("li", {}, `${stop.title}: gepunktetes Bergtrikot${progress.bergBest?.[stop.id] ? ` · Bestwert ${progress.bergBest[stop.id]} von 15` : ""}`)))
+      : el("p", { class: "sub" }, "Noch kein gepunktetes Bergtrikot."),
+    progress.bergRuns?.length
+      ? el("ul", { class: "plain" }, ...progress.bergRuns.slice().reverse().slice(0, 8).map((row) => el(
+        "li",
+        {},
+        `${formatWhen(row.at)} · ${stationById(row.stage)?.title || row.stage}: ${row.correct} von ${row.total}${row.won ? " · gepunktetes Bergtrikot" : ""}`,
+      )))
+      : null,
+    el("h2", {}, "Le Tour"),
+    el("p", { class: "sub" }, progress.leTourBestPlace
+      ? `Bester Platz: ${tourPlaceLabel(progress.leTourBestPlace)}. Bestwert: ${progress.leTourBestCorrect || 0} von 25.`
+      : "Noch kein Podest bei Le Tour."),
+    el("p", { class: "sub" }, `Gelbes Trikot: ${progress.gelbesTrikot ? "ja" : "noch nicht"}. Gelber Helm: ${progress.gelberHelm ? "ja" : "noch nicht"}.`),
+    progress.leTourRuns?.length
+      ? el("ul", { class: "plain" }, ...progress.leTourRuns.slice().reverse().slice(0, 8).map((row) => el(
+        "li",
+        {},
+        `${formatWhen(row.at)} · ${row.correct} von ${row.total}${row.place ? ` · ${tourPlaceLabel(row.place)}` : " · noch kein Podest"}${row.gelbesTrikot ? " · Gelbes Trikot" : ""}${row.gelberHelm ? " · gelber Helm" : ""}`,
+      )))
+      : progress.leTourBestPlace
+        ? null
+        : el("p", { class: "sub" }, "Noch keine Le-Tour-Runde."),
+  ];
 }
 
 function periodCard(title, stat) {
@@ -459,31 +579,67 @@ function skillRow(id, progress, actions) {
 
 export function renderFinish(state, actions) {
   const finish = state.finish;
+  const stop = stationById(finish.stage || finish.module);
   const mod = moduleById(finish.module);
   const progress = state.progress;
-  const helmet = helmetFor(progress.points);
+  const helmet = helmetWorn(progress);
   const rainbow = Boolean(raceWon(finish));
-  const jersey = rainbow ? "rainbow" : wornJersey(progress);
+  const bergWin = finish.mode === "berg" && finish.berg?.won;
+  const tourWin = finish.mode === "tour" && finish.tour?.place === 1;
+  const jersey = rainbow ? "rainbow" : bergWin ? "dots" : tourWin ? "yellow" : wornJersey(progress);
   const race = finish.mode === "race" && finish.podium;
-  const place = race ? finish.podium.place : 0;
+  const tour = finish.mode === "tour" && finish.tour;
+  const berg = finish.mode === "berg" && finish.berg;
+  const place = race ? finish.podium.place : tour ? finish.tour.place : 0;
+  const title = race
+    ? finish.podium.label
+    : tour
+      ? (finish.tour.place ? finish.tour.label : "Noch kein Podest")
+      : berg
+        ? (bergWin ? "Gepunktetes Bergtrikot" : "Bergetappe geschafft")
+        : "Ziel erreicht";
   return el(
     "div",
     { class: "shell" },
-    el("header", { class: "top" }, el("p", { class: "brand" }, race ? "Ziel" : "Runde geschafft")),
+    el("header", { class: "top" }, el("p", { class: "brand" }, race || tour || berg ? "Ziel" : "Runde geschafft")),
     el(
       "main",
       { class: "screen finish" },
-      el("p", { class: "finish-banner" }, race ? "Ziel" : "Runde"),
-      el("h1", {}, race ? finish.podium.label : "Ziel erreicht"),
-      el("p", { class: "lead" }, `${finish.correct} von ${finish.total} stimmen.${mod ? ` ${mod.title}.` : ""}`),
+      el("p", { class: "finish-banner" }, race || tour || berg ? "Ziel" : "Runde"),
+      el("h1", {}, title),
+      el("p", { class: "lead" }, `${finish.correct} von ${finish.total} stimmen.${stop ? ` ${stop.title}.` : mod ? ` ${mod.title}.` : ""}`),
       rainbow ? award(progress.rainbows) : null,
-      race && place > 0 ? podium(place, helmet, jersey, rainbow) : el("div", { class: "finish-rider" }, riderSvg({ helmet, jersey, width: 180 })),
+      bergWin ? bergAward() : null,
+      tourWin ? tourAward() : null,
+      (race || tour) && place > 0 ? podium(place, helmet, jersey, rainbow || tourWin) : el("div", { class: "finish-rider" }, riderSvg({ helmet, jersey, width: 180 })),
       el("div", { class: "spacer" }),
       race && place === 0 ? el("p", { class: "banner soft" }, "Ziel erreicht, weiter trainieren.") : null,
+      berg && !bergWin ? el("p", { class: "banner soft" }, "Der Berg bleibt stehen. Fahr die Bergetappe noch einmal, du wirst stärker.") : null,
+      tour && !finish.tour.place ? el("p", { class: "banner soft" }, "Noch kein Podest. Fahr Le Tour noch einmal. Du schaffst das.") : null,
       el("p", { class: "sub" }, `Du hast jetzt ${progress.points} Punkte. Mitmachen zählt.`),
       progress.streak >= 3 ? el("p", { class: "sub" }, `Serie: ${progress.streak} richtig hintereinander.`) : null,
       el("button", { type: "button", class: "btn", "data-action": "home", onClick: actions.goHome }, "Zur Strecke"),
     ),
+  );
+}
+
+function bergAward() {
+  return el(
+    "div",
+    { class: "award", "data-berg": "1" },
+    polkaJerseySvg(150),
+    el("p", { class: "award-title" }, "Gepunktetes Bergtrikot"),
+    el("p", { class: "sub" }, "Mehr als 85 von 100. Das weisse Trikot mit den roten Punkten gehört dir."),
+  );
+}
+
+function tourAward() {
+  return el(
+    "div",
+    { class: "award", "data-tour": "1" },
+    yellowKitSvg(150),
+    el("p", { class: "award-title" }, "Gelbes Trikot und gelber Helm"),
+    el("p", { class: "sub" }, "1. Platz bei Le Tour. Du führst die Gesamtwertung an."),
   );
 }
 

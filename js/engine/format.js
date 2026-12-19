@@ -33,7 +33,23 @@ export function jerseyLabel(id) {
   if (id === "leader") return "Führungstrikot";
   if (id === "climber") return "Bergtrikot";
   if (id === "rainbow") return "Regenbogentrikot";
+  if (id === "yellow") return "Gelbes Trikot";
+  if (id === "dots") return "Gepunktetes Bergtrikot";
   return id;
+}
+
+export function bergLabel(count) {
+  const n = Number(count) || 0;
+  if (n <= 0) return "";
+  if (n === 1) return "Gepunktetes Bergtrikot";
+  return `Gepunktete Bergtrikots · ${n}`;
+}
+
+export function tourPlaceLabel(place) {
+  if (place === 1) return "1. Platz";
+  if (place === 2) return "2. Platz";
+  if (place === 3) return "3. Platz";
+  return "";
 }
 
 export function rainbowLabel(count) {
@@ -44,6 +60,7 @@ export function rainbowLabel(count) {
 }
 
 export function helmetLabel(id) {
+  if (id === "yellow") return "Gelber Helm";
   if (id === "gold") return "Goldhelm";
   if (id === "orange") return "Oranger Helm";
   if (id === "blue") return "Blauer Helm";

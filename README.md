@@ -1,6 +1,6 @@
 # Rennstrecke
 
-Statisches Lernspiel für Mathematik der 2. Klasse nach Lehrplan 21. Sechs Strecken: Plus und Minus bis 100, Zahlenmauern, Zehner und Einer, Franken und Rappen, Einmaleins 2/5/10, Uhrzeit. Das Thema ist ein Mountainbike-Rennen mit Punkten, Trikots und einem Podest. Ein Rennen mit allen Aufgaben richtig gibt das Regenbogentrikot.
+Statisches Lernspiel für Mathematik der 2. Klasse nach Lehrplan 21. Sechs Strecken: Plus und Minus bis 100, Zahlenmauern, Zehner und Einer, Franken und Rappen, Einmaleins 2/5/10, Uhrzeit. Das Thema ist ein Mountainbike-Rennen mit Punkten, Trikots und einem Podest. Ein Rennen mit allen Aufgaben richtig gibt das Regenbogentrikot. Jede Strecke hat eine Bergetappe mit 15 Aufgaben, die steiler werden. Mehr als 85 Prozent gibt das gepunktete Bergtrikot. Le Tour mischt 25 knifflige Aufgaben aus allen Strecken: über 75 Prozent Platz 3, über 80 Prozent Platz 2, über 90 Prozent Platz 1 mit Gelbem Trikot und gelbem Helm.
 
 Kein Konto, keine Auswertung, keine Schrift und kein Skript von einem CDN. Der Fortschritt bleibt im Browser dieses Geräts (`localStorage`). In der Elternansicht lässt er sich als JSON-Datei sichern und wieder laden.
 

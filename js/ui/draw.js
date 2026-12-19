@@ -1,8 +1,13 @@
 import { el, svg, bindPiece } from "./dom.js";
 import { pieceById, formatMoney } from "../engine/geld.js";
 
-const HELMETS = { green: "#3f7d4e", blue: "#2c6f9b", orange: "#e07a2f", gold: "#e6b325" };
+const HELMETS = { green: "#3f7d4e", blue: "#2c6f9b", orange: "#e07a2f", gold: "#e6b325", yellow: "#ffe14a" };
 const BANDS = ["var(--band-blue)", "var(--band-red)", "var(--band-black)", "var(--band-yellow)", "var(--band-green)"];
+
+function polkaDots(x, y) {
+  const spots = [[4, 4], [12, 8], [20, 4], [8, 14], [16, 16], [4, 18], [20, 18]];
+  return spots.map(([dx, dy]) => svg("circle", { cx: x + dx, cy: y + dy, r: 1.7, fill: "#d64545" }));
+}
 
 function rainbowStripes(x, y, w, h) {
   const band = h / BANDS.length;
@@ -89,7 +94,7 @@ export function rodsFigure(tens, ones, attrs = {}) {
 }
 
 export function riderSvg({ helmet = "green", jersey = "none", width = 150 } = {}) {
-  const shirt = jersey === "rainbow" ? "var(--jersey-white)" : jersey === "leader" ? "#ffd24a" : jersey === "climber" ? "#d4652f" : "#1e3d32";
+  const shirt = jersey === "rainbow" || jersey === "dots" ? "var(--jersey-white)" : jersey === "yellow" || jersey === "leader" ? "#ffe14a" : jersey === "climber" ? "#d4652f" : "#1e3d32";
   const helm = HELMETS[helmet] || HELMETS.green;
   const ink = "#1c1915";
   return svg(
@@ -109,6 +114,7 @@ export function riderSvg({ helmet = "green", jersey = "none", width = 150 } = {}
     svg("rect", { x: 64, y: 62, width: 30, height: 28, rx: 8, fill: shirt, stroke: ink, "stroke-width": 3 }),
     jersey === "leader" ? svg("rect", { x: 74, y: 62, width: 8, height: 28, fill: "#1e3d32" }) : null,
     jersey === "rainbow" ? rainbowStripes(67, 65, 24, 22) : null,
+    jersey === "dots" ? polkaDots(67, 66) : null,
     svg("line", { x1: 68, y1: 70, x2: 118, y2: 74, stroke: ink, "stroke-width": 4, "stroke-linecap": "round" }),
     svg("line", { x1: 78, y1: 90, x2: 62, y2: 112, stroke: ink, "stroke-width": 4 }),
     svg("line", { x1: 88, y1: 90, x2: 96, y2: 112, stroke: ink, "stroke-width": 4 }),
@@ -173,6 +179,63 @@ export function championJerseySvg(width = 168) {
     ...rainbowStripes(50, 88, 80, 64),
     svg("path", {
       d: "M72 34 L90 52 L108 34",
+      fill: "none",
+      stroke: ink,
+      "stroke-width": 4,
+      "stroke-linejoin": "round",
+    }),
+  );
+}
+
+export function polkaJerseySvg(width = 150) {
+  const ink = "#1c1915";
+  const dots = [];
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 4; col++) {
+      dots.push(svg("circle", {
+        cx: 62 + col * 16 + (row % 2) * 8,
+        cy: 96 + row * 14,
+        r: 5,
+        fill: "#d64545",
+      }));
+    }
+  }
+  return svg(
+    "svg",
+    { viewBox: "0 0 180 200", width, height: Math.round(width * (200 / 180)), class: "polka-jersey", role: "img", "aria-label": "Gepunktetes Bergtrikot" },
+    svg("path", {
+      d: "M48 46 L72 34 L90 52 L108 34 L132 46 L158 78 L136 92 V176 H44 V92 L22 78 Z",
+      fill: "var(--jersey-white)",
+      stroke: ink,
+      "stroke-width": 4,
+      "stroke-linejoin": "round",
+    }),
+    ...dots,
+    svg("path", {
+      d: "M72 34 L90 52 L108 34",
+      fill: "none",
+      stroke: ink,
+      "stroke-width": 4,
+      "stroke-linejoin": "round",
+    }),
+  );
+}
+
+export function yellowKitSvg(width = 150) {
+  const ink = "#1c1915";
+  return svg(
+    "svg",
+    { viewBox: "0 0 180 200", width, height: Math.round(width * (200 / 180)), class: "yellow-kit", role: "img", "aria-label": "Gelbes Trikot und gelber Helm" },
+    svg("path", {
+      d: "M48 70 L72 58 L90 76 L108 58 L132 70 L158 102 L136 116 V188 H44 V116 L22 102 Z",
+      fill: "#ffe14a",
+      stroke: ink,
+      "stroke-width": 4,
+      "stroke-linejoin": "round",
+    }),
+    svg("path", { d: "M58 48c8-28 56-28 64 0", fill: "#ffe14a", stroke: ink, "stroke-width": 4 }),
+    svg("path", {
+      d: "M72 58 L90 76 L108 58",
       fill: "none",
       stroke: ink,
       "stroke-width": 4,
@@ -294,6 +357,12 @@ export function trailIcon(id) {
   }
   if (id === "zeit") {
     return svg("svg", common, svg("circle", { cx: 24, cy: 24, r: 14, fill: "none", stroke: ink, "stroke-width": 4 }), svg("path", { d: "M24 16v9l6 4", fill: "none", stroke: ink, "stroke-width": 3, "stroke-linecap": "round" }));
+  }
+  if (id === "tour") {
+    return svg("svg", common, svg("circle", { cx: 24, cy: 24, r: 14, fill: "none", stroke: ink, "stroke-width": 4 }), svg("path", { d: "M24 12l3 8h8l-6 5 2 8-7-5-7 5 2-8-6-5h8z", fill: ink }));
+  }
+  if (id === "berg") {
+    return svg("svg", common, svg("path", { d: "M8 36 L20 14 L28 26 L34 18 L40 36 Z", fill: ink }));
   }
   return svg("svg", common, svg("path", { d: "M14 24h20M24 14v20", fill: "none", stroke: ink, "stroke-width": 4, "stroke-linecap": "round" }));
 }

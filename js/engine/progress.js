@@ -1,7 +1,10 @@
 /** Progress model. Everything stays on the device; this module is pure. */
 
-import { SKILLS, skillsForModule, MODULES, MODULE_IDS } from "./skills.js";
+import { SKILLS, skillsForModule, MODULES, MODULE_IDS, TRACK } from "./skills.js";
 import { ladderMax } from "./ladder.js";
+
+const STAGE_IDS = TRACK.map((stop) => stop.id);
+const SESSION_MODES = new Set(["race", "berg", "tour"]);
 
 export const WEAK_LINE = 0.75;
 export const PARENT_ANSWER = 19;
@@ -32,6 +35,14 @@ export function freshProgress(now = Date.now()) {
     ladderLog: {},
     lanes: {},
     answerLog: [],
+    bergJerseys: {},
+    bergBest: {},
+    bergRuns: [],
+    leTourBestPlace: 0,
+    leTourBestCorrect: 0,
+    gelbesTrikot: false,
+    gelberHelm: false,
+    leTourRuns: [],
     createdAt: now,
   };
 }
@@ -122,12 +133,62 @@ export function sanitizeProgress(raw) {
       at: Number(s.at) || Date.now(),
       ms: clampInt(s.ms, 0, 3600000, 0),
       module: typeof s.module === "string" ? s.module.slice(0, 20) : "mix",
-      mode: s.mode === "race" ? "race" : "train",
+      mode: SESSION_MODES.has(s.mode) ? s.mode : "train",
       correct: clampInt(s.correct, 0, 30, 0),
       total: clampInt(s.total, 0, 30, 0),
     }));
   }
+  base.bergJerseys = sanitizeBergMap(raw.bergJerseys, true);
+  base.bergBest = sanitizeBergMap(raw.bergBest, false);
+  base.bergRuns = sanitizeBergRuns(raw.bergRuns);
+  base.leTourBestPlace = clampInt(raw.leTourBestPlace, 0, 3, 0);
+  base.leTourBestCorrect = clampInt(raw.leTourBestCorrect, 0, 25, 0);
+  base.gelbesTrikot = Boolean(raw.gelbesTrikot);
+  base.gelberHelm = Boolean(raw.gelberHelm);
+  base.leTourRuns = sanitizeTourRuns(raw.leTourRuns);
+  if (base.gelbesTrikot || base.gelberHelm) {
+    base.gelbesTrikot = true;
+    base.gelberHelm = true;
+    if (!base.leTourBestPlace) base.leTourBestPlace = 1;
+  }
   return base;
+}
+
+function sanitizeBergMap(raw, asFlag) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const id of STAGE_IDS) {
+    if (asFlag) {
+      if (raw[id]) out[id] = true;
+    } else if (raw[id] != null) {
+      out[id] = clampInt(raw[id], 0, 15, 0);
+    }
+  }
+  return out;
+}
+
+function sanitizeBergRuns(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(-40).map((row) => ({
+    at: Number(row?.at) || Date.now(),
+    stage: STAGE_IDS.includes(row?.stage) ? row.stage : "rechnen",
+    module: MODULE_IDS.includes(row?.module) ? row.module : "rechnen",
+    correct: clampInt(row?.correct, 0, 15, 0),
+    total: 15,
+    won: Boolean(row?.won),
+  }));
+}
+
+function sanitizeTourRuns(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(-40).map((row) => ({
+    at: Number(row?.at) || Date.now(),
+    correct: clampInt(row?.correct, 0, 25, 0),
+    total: 25,
+    place: clampInt(row?.place, 0, 3, 0),
+    gelbesTrikot: Boolean(row?.gelbesTrikot),
+    gelberHelm: Boolean(row?.gelberHelm),
+  }));
 }
 
 function emptyLadders() {
@@ -345,6 +406,7 @@ export function rappenUnlocked(progress) {
 
 export function wornJersey(progress) {
   if ((progress?.rainbows || 0) > 0) return "rainbow";
+  if (progress?.gelbesTrikot) return "yellow";
   if (progress?.jerseys?.includes("leader")) return "leader";
   if (progress?.jerseys?.includes("climber")) return "climber";
   return "none";
@@ -355,6 +417,11 @@ export function helmetFor(points) {
   if (points >= 200) return "orange";
   if (points >= 80) return "blue";
   return "green";
+}
+
+export function helmetWorn(progress) {
+  if (progress?.gelberHelm) return "yellow";
+  return helmetFor(progress?.points || 0);
 }
 
 export function placeFor(correct, total = 10) {
@@ -621,12 +688,12 @@ export function noteSession(progress, session) {
     at: session.at || Date.now(),
     ms: Math.max(0, Math.min(session.ms || 0, 3600000)),
     module: session.module || "mix",
-    mode: session.mode === "race" ? "race" : "train",
+    mode: SESSION_MODES.has(session.mode) ? session.mode : "train",
     correct: session.correct || 0,
     total: session.total || 0,
   });
   if (progress.sessions.length > 80) progress.sessions.shift();
-  if (session.mode !== "race") progress.points += 15;
+  if (!SESSION_MODES.has(session.mode)) progress.points += 15;
 }
 
 export function todayMs(progress, now = Date.now()) {

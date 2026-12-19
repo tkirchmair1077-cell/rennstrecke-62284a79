@@ -14,6 +14,7 @@ import {
   clearLadderPin,
 } from "./engine/progress.js";
 import { generateRace, generateSession, checkTask, checkWallBrick, hintFor, canFill, emptyCells } from "./engine/tasks.js";
+import { generateBergetappe, generateLeTour, noteBerg, noteTour } from "./engine/climb.js";
 import { loadProgress, saveProgress, downloadBackup, readBackupText } from "./storage.js";
 import { chime, setMuted } from "./audio.js";
 import { renderHome, renderStage, renderSettings, renderGate, renderParent, renderFinish } from "./ui/screens.js";
@@ -40,6 +41,8 @@ const actions = {
   openStage,
   startTrain,
   startRace,
+  startBerg,
+  startTour,
   gearDown,
   gearUp,
   gearCancel,
@@ -193,13 +196,32 @@ function startRace(id) {
   const rng = makeRng(`${Date.now()}-race-${Math.random()}`);
   const tasks = generateRace(state.progress, moduleId, rng, { focus: station?.focus || null });
   const mod = moduleById(moduleId);
-  begin("race", moduleId, `${station?.title || mod.title} · Rennen`, tasks);
+  begin("race", moduleId, `${station?.title || mod.title} · Rennen`, tasks, station?.id || moduleId);
 }
 
-function begin(mode, moduleId, title, tasks) {
+function startBerg(id) {
+  const station = stationById(id);
+  const moduleId = station?.module || id;
+  const rng = makeRng(`${Date.now()}-berg-${Math.random()}`);
+  const tasks = generateBergetappe(state.progress, station?.id || id, rng);
+  begin("berg", moduleId, `${station?.title || moduleById(moduleId)?.title} · Bergetappe`, tasks, station?.id || id);
+}
+
+function startTour() {
+  const rng = makeRng(`${Date.now()}-tour-${Math.random()}`);
+  const tasks = generateLeTour(state.progress, rng);
+  begin("tour", "mix", "Le Tour · Gesamtwertung", tasks, "tour");
+}
+
+function examMode(session) {
+  return Boolean(session && (session.mode === "race" || session.mode === "berg" || session.mode === "tour"));
+}
+
+function begin(mode, moduleId, title, tasks, stageId) {
   state.session = {
     mode,
     module: moduleId,
+    stage: stageId || moduleId,
     title,
     tasks,
     index: 0,
@@ -334,9 +356,9 @@ function submit() {
   }
   session.attempts += 1;
   const had = attemptText(session);
-  if (session.mode === "race" || session.attempts >= 2) {
+  if (examMode(session) || session.attempts >= 2) {
     session.revealed = true;
-    if (session.mode !== "race") session.hint = hintFor(task, 2, null);
+    if (!examMode(session)) session.hint = hintFor(task, 2, null);
     resolve(false);
     return;
   }
@@ -379,7 +401,7 @@ function submitBrick() {
   }
   const keyName = `${r},${c}`;
   session.wallMiss[keyName] = (session.wallMiss[keyName] || 0) + 1;
-  if (session.mode === "race" || session.wallMiss[keyName] >= 2) {
+  if (examMode(session) || session.wallMiss[keyName] >= 2) {
     session.wallOk = false;
     if (!session.missNote) {
       session.missNote = {
@@ -388,7 +410,7 @@ function submitBrick() {
         expected: String(task.grid[r][c]),
       };
     }
-    if (session.mode === "race") {
+    if (examMode(session)) {
       resolve(false);
       return;
     }
@@ -484,12 +506,12 @@ function resolve(ok) {
   snapshotAnswer(session, current());
   session.pendingOk = ok;
   session.phase = "next";
-  if (session.mode === "race") session.message = ok ? "✓" : "·";
+  if (examMode(session)) session.message = ok ? "✓" : "·";
   else session.message = ok ? praise(session.correct + session.index) : "Schau dir den Weg an, dann weiter.";
-  if (!ok && session.mode === "race") session.hint = "";
+  if (!ok && examMode(session)) session.hint = "";
   chime(ok ? "ok" : "no");
   draw();
-  if (session.mode === "race") {
+  if (examMode(session)) {
     clearTimeout(session.timer);
     session.timer = setTimeout(() => {
       if (state.session === session && session.phase === "next") weiter();
@@ -559,9 +581,27 @@ function finishSession() {
     total,
   });
   let podium = null;
+  let berg = null;
+  let tour = null;
   if (session.mode === "race") {
     podium = noteTest(state.progress, {
       module: session.module,
+      correct: session.correct,
+      total,
+      at: Date.now(),
+    });
+  }
+  if (session.mode === "berg") {
+    berg = noteBerg(state.progress, {
+      stage: session.stage,
+      module: session.module,
+      correct: session.correct,
+      total,
+      at: Date.now(),
+    });
+  }
+  if (session.mode === "tour") {
+    tour = noteTour(state.progress, {
       correct: session.correct,
       total,
       at: Date.now(),
@@ -573,7 +613,10 @@ function finishSession() {
     total,
     mode: session.mode,
     module: session.module,
+    stage: session.stage,
     podium,
+    berg,
+    tour,
   };
   state.session = null;
   state.view = "finish";
@@ -627,9 +670,9 @@ function pickChoice(choice) {
   if (checkTask(task, { choice })) resolve(true);
   else {
     session.attempts += 1;
-    if (session.mode === "race" || session.attempts >= 2) {
+    if (examMode(session) || session.attempts >= 2) {
       session.revealed = true;
-      if (session.mode !== "race") session.hint = hintFor(task, 2, null);
+      if (!examMode(session)) session.hint = hintFor(task, 2, null);
       resolve(false);
       return;
     }
@@ -702,9 +745,9 @@ function build(act) {
       return;
     }
     session.attempts += 1;
-    if (session.mode === "race" || session.attempts >= 2) {
+    if (examMode(session) || session.attempts >= 2) {
       session.revealed = true;
-      session.hint = session.mode === "race" ? "" : `Das sind ${task.answerA} Zehner und ${task.answerB} Einer.`;
+      session.hint = examMode(session) ? "" : `Das sind ${task.answerA} Zehner und ${task.answerB} Einer.`;
       resolve(false);
       return;
     }

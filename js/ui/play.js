@@ -28,7 +28,14 @@ export function renderPlay(state, actions) {
 function playHeader(state, actions) {
   const session = state.session;
   const mins = Math.floor((Date.now() - session.startedAt) / 60000);
-  const clock = session.mode === "train" ? el("span", { class: "clock" }, `${mins} Min.`) : el("span", { class: "clock" }, "Rennen");
+  const clockLabel = session.mode === "train"
+    ? `${mins} Min.`
+    : session.mode === "berg"
+      ? "Berg"
+      : session.mode === "tour"
+        ? "Tour"
+        : "Rennen";
+  const clock = el("span", { class: "clock" }, clockLabel);
   const run = Math.min(1, session.index / Math.max(1, session.tasks.length));
   return el(
     "header",

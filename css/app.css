@@ -1042,6 +1042,23 @@ h1, h2, h3, .brand, .hello, .station-title, .btn, .key, .finish-banner, .award-t
 .hue-gold .station-icon { background: #f5b400; }
 .hue-cyan .station-icon { background: #14b8c7; }
 .hue-lime .station-icon { background: #3aaa5a; }
+.hue-tour .station-icon { background: #f5b400; color: #1b2433; }
+.tour-card { margin: 16px 0 8px 78px; }
+.tour-card .station { width: 100%; }
+.btn-berg {
+  background:
+    radial-gradient(circle at 18px 18px, #d64545 0 4px, transparent 5px) 0 0 / 22px 22px,
+    white;
+  color: var(--ink);
+}
+.pill.dots {
+  background:
+    radial-gradient(circle, #d64545 1.6px, transparent 2px) 5px 50% / 8px 8px no-repeat,
+    #fff;
+  padding-left: 16px;
+}
+.pill.tour { background: #ffe14a; }
+.hud .pill.dots, .hud .pill.tour { color: #1b2433; }
 .xp { display: block; height: 8px; border-radius: 999px; background: #e6edf7; overflow: hidden; margin-top: 6px; }
 .xp i { display: block; height: 100%; background: linear-gradient(90deg, #5b8cff, #7cffb2); }
 .finish-flag { margin: 16px 0 0 78px; font-family: var(--display); font-weight: 800; color: #3158d4; }
