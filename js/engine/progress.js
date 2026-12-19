@@ -2,6 +2,7 @@
 
 import { SKILLS, skillsForModule, MODULES, MODULE_IDS, TRACK } from "./skills.js";
 import { ladderMax } from "./ladder.js";
+import { emptyStageAcc, hasStoredStageAcc, noteStageAcc, reconstructStageAcc, sanitizeStageAcc, stageOfAnswer } from "./stats.js";
 
 const STAGE_IDS = TRACK.map((stop) => stop.id);
 const SESSION_MODES = new Set(["race", "berg", "tour"]);
@@ -43,6 +44,7 @@ export function freshProgress(now = Date.now()) {
     gelbesTrikot: false,
     gelberHelm: false,
     leTourRuns: [],
+    stageAcc: emptyStageAcc(),
     createdAt: now,
   };
 }
@@ -151,6 +153,7 @@ export function sanitizeProgress(raw) {
     base.gelberHelm = true;
     if (!base.leTourBestPlace) base.leTourBestPlace = 1;
   }
+  base.stageAcc = hasStoredStageAcc(raw.stageAcc) ? sanitizeStageAcc(raw.stageAcc) : reconstructStageAcc(base);
   return base;
 }
 
@@ -259,16 +262,21 @@ function clipText(value, max) {
 
 function sanitizeAnswers(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw.slice(-ANSWER_CAP).map((row) => ({
-    at: Number.isFinite(Number(row?.at)) ? Number(row.at) : Date.now(),
-    module: MODULE_IDS.includes(row?.module) ? row.module : "rechnen",
-    ladder: clampInt(row?.ladder, 1, 8, 1),
-    skill: clipText(row?.skill, 40),
-    correct: Boolean(row?.correct),
-    task: clipText(row?.task, 180),
-    given: clipText(row?.given, 80),
-    expected: clipText(row?.expected, 80),
-  }));
+  return raw.slice(-ANSWER_CAP).map((row) => {
+    const next = {
+      at: Number.isFinite(Number(row?.at)) ? Number(row.at) : Date.now(),
+      module: MODULE_IDS.includes(row?.module) ? row.module : "rechnen",
+      ladder: clampInt(row?.ladder, 1, 8, 1),
+      skill: clipText(row?.skill, 40),
+      correct: Boolean(row?.correct),
+      task: clipText(row?.task, 180),
+      given: clipText(row?.given, 80),
+      expected: clipText(row?.expected, 80),
+    };
+    if (row?.mode === "train" || row?.mode === "race" || row?.mode === "berg" || row?.mode === "tour") next.mode = row.mode;
+    if (row?.stage === "tour" || STAGE_IDS.includes(row?.stage)) next.stage = row.stage;
+    return next;
+  });
 }
 
 function appendAnswer(progress, entry) {
@@ -589,6 +597,8 @@ function awardPoints(progress, correct) {
 export function noteAnswer(progress, skillId, correct, ms, meta) {
   const ladder = Number(meta?.ladder) || 0;
   const moduleId = meta?.module || SKILLS[skillId]?.module;
+  const mode = meta?.mode === "race" || meta?.mode === "berg" || meta?.mode === "tour" ? meta.mode : "train";
+  const stage = mode === "tour" ? "tour" : stageOfAnswer({ stage: meta?.stage, skill: skillId, module: moduleId });
   appendAnswer(progress, {
     at: Number.isFinite(Number(meta?.at)) ? Number(meta.at) : Date.now(),
     module: MODULE_IDS.includes(moduleId) ? moduleId : "rechnen",
@@ -598,7 +608,10 @@ export function noteAnswer(progress, skillId, correct, ms, meta) {
     task: clipText(meta?.task, 180),
     given: clipText(meta?.given, 80),
     expected: clipText(meta?.expected, 80),
+    mode,
+    stage,
   });
+  noteStageAcc(progress, stage, mode, correct);
   if (ladder > 1) {
     const state = ensureSkill(progress, skillId);
     const capped = Math.max(0, Math.min(ms || 0, 180000));

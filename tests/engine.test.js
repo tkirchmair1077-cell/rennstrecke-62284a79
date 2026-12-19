@@ -543,7 +543,7 @@ test("no eszett and no personal names in the app source", () => {
 
 test("service worker lists real files and the new cache", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /rennstrecke-v9/);
+  assert.match(sw, /rennstrecke-v10/);
   assert.match(sw, /nunito-800\.woff2/);
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /clients\.claim/);

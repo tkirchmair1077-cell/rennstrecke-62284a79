@@ -1061,6 +1061,33 @@ h1, h2, h3, .brand, .hello, .station-title, .btn, .key, .finish-banner, .award-t
 .hud .pill.dots, .hud .pill.tour { color: #1b2433; }
 .xp { display: block; height: 8px; border-radius: 999px; background: #e6edf7; overflow: hidden; margin-top: 6px; }
 .xp i { display: block; height: 100%; background: linear-gradient(90deg, #5b8cff, #7cffb2); }
+.acc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.acc-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.acc-label { font-weight: 700; }
+.tone-green { background: #1ea86a; color: #fff; }
+.tone-yellow { background: #ffe14a; color: #1b2433; }
+.tone-red { background: #d64545; color: #fff; }
+.tone-neutral { background: #e6edf7; color: #5c6b80; }
+.acc-bar-row { margin-top: 8px; }
+.bar.tone-green, .bar.tone-yellow, .bar.tone-red, .bar.tone-neutral { background: #e6edf7; }
+.bar-ok.tone-green { background: #1ea86a; }
+.bar-ok.tone-yellow { background: #e0b000; }
+.bar-ok.tone-red { background: #d64545; }
+.bar-ok.tone-neutral { background: #c5d0e0; }
 .finish-flag { margin: 16px 0 0 78px; font-family: var(--display); font-weight: 800; color: #3158d4; }
 
 .btn, .key, .brick, .item, .choice, .skill, .stat-card {

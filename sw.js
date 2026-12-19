@@ -1,4 +1,4 @@
-const CACHE = "rennstrecke-v9";
+const CACHE = "rennstrecke-v10";
 const NETWORK_MS = 3000;
 
 const ASSETS = [

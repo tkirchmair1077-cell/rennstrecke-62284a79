@@ -187,7 +187,7 @@ function startTrain(id) {
   const rng = makeRng(`${Date.now()}-train-${Math.random()}`);
   const tasks = generateSession(state.progress, rng, { module: moduleId, focus: station?.focus || null, count: 8 });
   const title = station?.title || (moduleId ? moduleById(moduleId)?.title : "Trainingsrunde");
-  begin("train", moduleId || "mix", title || "Trainingsrunde", tasks);
+  begin("train", moduleId || "mix", title || "Trainingsrunde", tasks, station?.id || moduleId || "mix");
 }
 
 function startRace(id) {
@@ -548,6 +548,8 @@ function commitCurrent() {
     task: shape.task,
     given: shape.given,
     expected: shape.expected,
+    mode: session.mode,
+    stage: session.mode === "tour" ? "tour" : session.stage,
   });
   if (session.pendingOk) session.correct += 1;
   session.cheer = result.levelChange > 0 ? "Geschafft! Du kannst das schon sicherer." : "";
