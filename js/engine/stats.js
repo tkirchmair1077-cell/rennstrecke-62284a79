@@ -247,6 +247,91 @@ function addRunTotals(cell, correct, total) {
   cell.correct += c;
 }
 
+function copyCell(cell) {
+  return { correct: cell?.correct || 0, total: cell?.total || 0 };
+}
+
+function skillLaneTotals(progress, stageId) {
+  const cell = emptyCell();
+  for (const [skillId, meta] of Object.entries(SKILLS)) {
+    if (stageOfAnswer({ skill: skillId, module: meta.module }) !== stageId) continue;
+    const skill = progress?.skills?.[skillId];
+    if (skill) addRunTotals(cell, skill.correct, skill.seen);
+    for (const [key, lane] of Object.entries(progress?.lanes || {})) {
+      if (!key.startsWith(`${skillId}@`)) continue;
+      addRunTotals(cell, lane?.correct, lane?.seen);
+    }
+  }
+  return cell;
+}
+
+function ladderTotals(progress, moduleId) {
+  const cell = emptyCell();
+  const bucket = progress?.ladderLog?.[moduleId];
+  if (!bucket || typeof bucket !== "object") return cell;
+  for (const level of Object.values(bucket)) addRunTotals(cell, level?.correct, level?.seen);
+  return cell;
+}
+
+function raceHistoryForStage(progress, stop, moduleRaceFromAnswers) {
+  const cell = emptyCell();
+  for (const run of progress?.bergRuns || []) {
+    if (run.stage === stop.id) addRunTotals(cell, run.correct, run.total || 15);
+  }
+  if (!moduleRaceFromAnswers) {
+    const tests = (progress?.tests || []).filter((test) => test.module === stop.module);
+    if (tests.length) {
+      for (const test of tests) addRunTotals(cell, test.correct, test.total || 10);
+    } else {
+      for (const session of progress?.sessions || []) {
+        if ((session.mode === "race" || session.mode === "berg") && session.module === stop.module) {
+          addRunTotals(cell, session.correct, session.total);
+        }
+      }
+    }
+    if (cell.total === 0) {
+      const best = Number(progress?.bestCorrect?.[stop.module]) || 0;
+      if (best > 0) addRunTotals(cell, best, 10);
+    }
+  }
+  if (cell.total === 0) {
+    const bergBest = Number(progress?.bergBest?.[stop.id]) || 0;
+    if (bergBest > 0) addRunTotals(cell, bergBest, 15);
+  }
+  return cell;
+}
+
+function subtractKnownRace(mixed, race) {
+  const total = Math.max(0, mixed.total - race.total);
+  const correct = Math.max(0, Math.min(total, mixed.correct - race.correct));
+  return { correct, total };
+}
+
+export function stageAccTotal(acc) {
+  let total = acc?.tour?.race?.total || 0;
+  for (const id of STAGE_IDS) {
+    total += acc?.[id]?.train?.total || 0;
+    total += acc?.[id]?.race?.total || 0;
+  }
+  return total;
+}
+
+export function mergeStageAcc(primary, fallback) {
+  const out = emptyStageAcc();
+  const left = sanitizeStageAcc(primary);
+  const right = sanitizeStageAcc(fallback);
+  for (const id of STAGE_IDS) {
+    out[id] = {
+      train: left[id].train.total >= right[id].train.total ? copyCell(left[id].train) : copyCell(right[id].train),
+      race: left[id].race.total >= right[id].race.total ? copyCell(left[id].race) : copyCell(right[id].race),
+    };
+  }
+  out.tour = {
+    race: left.tour.race.total >= right.tour.race.total ? copyCell(left.tour.race) : copyCell(right.tour.race),
+  };
+  return out;
+}
+
 export function reconstructStageAcc(progress) {
   const acc = emptyStageAcc();
   const answers = Array.isArray(progress?.answerLog) ? progress.answerLog : [];
@@ -261,44 +346,39 @@ export function reconstructStageAcc(progress) {
     bump(raceMode(mode) ? acc[stage].race : acc[stage].train, Boolean(answer.correct));
   }
 
+  const raceFromAnswers = Object.fromEntries(MODULES.map((mod) => [
+    mod.id,
+    TRACK.filter((stop) => stop.module === mod.id).some((stop) => acc[stop.id].race.total > 0),
+  ]));
+
   for (const stop of TRACK) {
     if (acc[stop.id].race.total === 0) {
-      for (const run of progress?.bergRuns || []) {
-        if (run.stage === stop.id) addRunTotals(acc[stop.id].race, run.correct, run.total);
-      }
-      if (moduleHasOneStage(stop.module)) {
-        for (const test of progress?.tests || []) {
-          if (test.module === stop.module) addRunTotals(acc[stop.id].race, test.correct, test.total || 10);
-        }
-        if (acc[stop.id].race.total === 0) {
-          for (const session of progress?.sessions || []) {
-            if (session.mode === "race" && session.module === stop.module) {
-              addRunTotals(acc[stop.id].race, session.correct, session.total);
-            }
-            if (session.mode === "berg" && session.module === stop.module) {
-              addRunTotals(acc[stop.id].race, session.correct, session.total);
-            }
-          }
-        }
-      }
+      acc[stop.id].race = raceHistoryForStage(progress, stop, raceFromAnswers[stop.module]);
     }
-    if (acc[stop.id].train.total === 0 && !answers.length) {
+
+    const mixed = skillLaneTotals(progress, stop.id);
+    if (mixed.total === 0 && moduleHasOneStage(stop.module)) {
+      const ladder = ladderTotals(progress, stop.module);
+      mixed.correct = ladder.correct;
+      mixed.total = ladder.total;
+    }
+
+    const answered = acc[stop.id].train.total + acc[stop.id].race.total;
+    const raceIsStageSpecific = raceFromAnswers[stop.module] || moduleHasOneStage(stop.module);
+    if (mixed.total > answered) {
+      const extraTotal = mixed.total - answered;
+      const extraCorrect = Math.max(0, Math.min(extraTotal, mixed.correct - (acc[stop.id].train.correct + acc[stop.id].race.correct)));
+      acc[stop.id].train.total += extraTotal;
+      acc[stop.id].train.correct += extraCorrect;
+    } else if (acc[stop.id].train.total === 0 && mixed.total > 0) {
+      acc[stop.id].train = raceIsStageSpecific ? subtractKnownRace(mixed, acc[stop.id].race) : copyCell(mixed);
+    }
+
+    if (acc[stop.id].train.total === 0 && moduleHasOneStage(stop.module)) {
       for (const session of progress?.sessions || []) {
         if (session.mode === "train" && session.module === stop.module) {
           addRunTotals(acc[stop.id].train, session.correct, session.total);
         }
-      }
-    }
-    if (acc[stop.id].train.total === 0 && !answers.length) {
-      for (const [skillId, meta] of Object.entries(SKILLS)) {
-        if (stageOfAnswer({ skill: skillId, module: meta.module }) !== stop.id) continue;
-        const skill = progress?.skills?.[skillId];
-        if (!skill) continue;
-        addRunTotals(acc[stop.id].train, skill.correct, skill.seen);
-      }
-      if (acc[stop.id].race.total && acc[stop.id].train.total >= acc[stop.id].race.total) {
-        acc[stop.id].train.total -= acc[stop.id].race.total;
-        acc[stop.id].train.correct = Math.max(0, acc[stop.id].train.correct - acc[stop.id].race.correct);
       }
     }
   }
@@ -310,13 +390,17 @@ export function reconstructStageAcc(progress) {
         if (session.mode === "tour") addRunTotals(acc.tour.race, session.correct, session.total);
       }
     }
+    if (acc.tour.race.total === 0 && (Number(progress?.leTourBestCorrect) || 0) > 0) {
+      addRunTotals(acc.tour.race, progress.leTourBestCorrect, 25);
+    }
   }
   return acc;
 }
 
 export function stageAccuracy(progress) {
-  if (hasStoredStageAcc(progress?.stageAcc)) return sanitizeStageAcc(progress.stageAcc);
-  return reconstructStageAcc(progress || {});
+  const rebuilt = reconstructStageAcc(progress || {});
+  if (!hasStoredStageAcc(progress?.stageAcc)) return rebuilt;
+  return mergeStageAcc(progress.stageAcc, rebuilt);
 }
 
 export function moduleAccuracy(progress, moduleId) {
