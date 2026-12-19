@@ -2,7 +2,7 @@
 
 import { SKILLS, skillsForModule, MODULES, MODULE_IDS, TRACK } from "./skills.js";
 import { ladderMax } from "./ladder.js";
-import { emptyStageAcc, hasStoredStageAcc, noteStageAcc, reconstructStageAcc, sanitizeStageAcc, stageOfAnswer } from "./stats.js";
+import { emptyStageAcc, mergeStageAcc, noteStageAcc, reconstructStageAcc, stageOfAnswer } from "./stats.js";
 
 const STAGE_IDS = TRACK.map((stop) => stop.id);
 const SESSION_MODES = new Set(["race", "berg", "tour"]);
@@ -45,6 +45,7 @@ export function freshProgress(now = Date.now()) {
     gelberHelm: false,
     leTourRuns: [],
     stageAcc: emptyStageAcc(),
+    stageAccRev: 2,
     createdAt: now,
   };
 }
@@ -153,7 +154,8 @@ export function sanitizeProgress(raw) {
     base.gelberHelm = true;
     if (!base.leTourBestPlace) base.leTourBestPlace = 1;
   }
-  base.stageAcc = hasStoredStageAcc(raw.stageAcc) ? sanitizeStageAcc(raw.stageAcc) : reconstructStageAcc(base);
+  base.stageAcc = mergeStageAcc(raw.stageAcc, reconstructStageAcc(base));
+  base.stageAccRev = 2;
   return base;
 }
 
