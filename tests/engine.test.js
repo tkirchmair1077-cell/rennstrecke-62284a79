@@ -543,7 +543,7 @@ test("no eszett and no personal names in the app source", () => {
 
 test("service worker lists real files and the new cache", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /rennstrecke-v11/);
+  assert.match(sw, /rennstrecke-v12/);
   assert.match(sw, /nunito-800\.woff2/);
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /clients\.claim/);
@@ -718,7 +718,7 @@ test("new sheet tasks stay inside the rules", () => {
     assert.equal(odd.operands.length, 2);
     assert.equal(checkTask(odd, { choice: odd.answer }), true);
     const read = generateTask("read-q", (i % 3) + 1, rng);
-    assert.ok(read.text.length <= 180);
+    assert.ok(read.text.length <= 700);
     assert.equal(checkTask(read, { choice: read.answer }), true);
     assert.equal(/ß/.test(read.text + read.prompt), false);
   }

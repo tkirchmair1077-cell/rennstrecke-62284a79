@@ -58,9 +58,9 @@ export const LADDERS = {
     { level: 3, name: "Folge", blurb: "Welche Zahl passt nicht in die Folge?" },
   ],
   lesen: [
-    { level: 1, name: "Ein Satz", blurb: "Ein Satz, dann eine Frage." },
-    { level: 2, name: "Zwei Sätze", blurb: "Zwei Sätze, dann eine Frage." },
-    { level: 3, name: "Genau lesen", blurb: "Zwei Sätze und drei Antworten." },
+    { level: 1, name: "Kurze Geschichte", blurb: "Eine kurze Geschichte, dann eine Frage mit drei Antworten." },
+    { level: 2, name: "Genau lesen", blurb: "Reihenfolge, Mengen und Orte genau aus dem Text holen." },
+    { level: 3, name: "Detektiv-Lesen", blurb: "Warum etwas passiert und welche Aussage stimmt." },
   ],
   laenge: [
     { level: 1, name: "Zentimeter", blurb: "Plus und Minus in cm. 1 m = 100 cm." },
@@ -98,7 +98,7 @@ export function generateLadderTask(moduleId, level, rng, opts = {}) {
   else if (moduleId === "zeit") task = generateZeitLadder(ladder, rng);
   else if (moduleId === "sprung") task = generateSprungLadder(ladder, rng);
   else if (moduleId === "fehler") task = generateFehlerLadder(ladder, rng);
-  else if (moduleId === "lesen") task = generateLesenLadder(ladder, rng);
+  else if (moduleId === "lesen") task = generateLesenLadder(ladder, rng, opts);
   else if (moduleId === "laenge") task = generateLaengeLadder(ladder, rng);
   else throw new Error(`no ladder for ${moduleId}`);
   task.ladder = ladder;

@@ -29,7 +29,7 @@ export function generateTask(skillId, level, rng, opts = {}) {
   else if (meta.module === "zeit") task = generateZeit(skillId, level, rng);
   else if (meta.module === "sprung") task = generateSprung(skillId, level, rng);
   else if (meta.module === "fehler") task = generateFehler(skillId, level, rng);
-  else if (meta.module === "lesen") task = generateLesen(skillId, level, rng);
+  else if (meta.module === "lesen") task = generateLesen(skillId, level, rng, opts);
   else if (meta.module === "laenge") task = generateLaenge(skillId, level, rng);
   else throw new Error(`unknown module ${meta.module}`);
   task.id = `${skillId}-${seq++}`;
@@ -43,7 +43,7 @@ function realize(progress, skillId, rng, opts) {
   const active = activeLadder(progress, meta.module);
   const level = opts.index < Math.round(opts.count * 0.5) ? weakestLevel(progress, meta.module, active) : active;
   if (level <= 1) return generateTask(skillId, levelOf(progress, skillId), rng, opts);
-  const task = generateLadderTask(meta.module, level, rng, { op: meta.op, race: opts.race });
+  const task = generateLadderTask(meta.module, level, rng, { op: meta.op, race: opts.race, usedLesen: opts.usedLesen });
   task.id = `${task.skill}-${seq++}`;
   task.race = Boolean(opts.race);
   task.ladder = level;
@@ -53,13 +53,15 @@ function realize(progress, skillId, rng, opts) {
 export function generateSession(progress, rng, opts = {}) {
   const count = opts.count || 8;
   const ids = planSkills(progress, rng, { ...opts, race: false, count });
-  return ids.map((id, index) => realize(progress, id, rng, { race: false, index, count }));
+  const usedLesen = opts.usedLesen instanceof Set ? opts.usedLesen : new Set();
+  return ids.map((id, index) => realize(progress, id, rng, { race: false, index, count, usedLesen }));
 }
 
 export function generateRace(progress, moduleId, rng, opts = {}) {
   const count = 10;
   const ids = planSkills(progress, rng, { module: moduleId, race: true, count, focus: opts.focus || null });
-  return ids.map((id, index) => realize(progress, id, rng, { race: true, index, count }));
+  const usedLesen = opts.usedLesen instanceof Set ? opts.usedLesen : new Set();
+  return ids.map((id, index) => realize(progress, id, rng, { race: true, index, count, usedLesen }));
 }
 
 export function parseWhole(raw) {
@@ -150,7 +152,7 @@ export function hintFor(task, depth, cell) {
     if (task.type === "pick" && depth >= 2 && task.real != null) return `Passend ist ${task.real}.`;
     return "Schau auf die Zehner und auf das Rechenzeichen.";
   }
-  if (task.module === "lesen") return depth >= 2 ? "Lies den Satz noch einmal, Wort für Wort." : "Die Antwort steht im Satz.";
+  if (task.module === "lesen") return depth >= 2 ? "Lies den Text noch einmal, Wort für Wort." : "Die Antwort steht im Text.";
   if (task.module === "laenge") {
     if (depth >= 2 && task.type === "pair") return `${task.answerA} m und ${task.answerB} cm.`;
     if (depth >= 2 && task.answer != null && task.type === "number") return `Das sind ${task.answer} ${task.unit === "m" ? "m" : "cm"}.`;

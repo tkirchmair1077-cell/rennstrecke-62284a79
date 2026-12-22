@@ -108,7 +108,7 @@ function opFor(stop, rng) {
   return null;
 }
 
-function realizeClimb(progress, stop, rng, step, { preferSub = false, tourBand = null } = {}) {
+function realizeClimb(progress, stop, rng, step, { preferSub = false, tourBand = null, usedLesen = null } = {}) {
   const useLadder = canUseLadder(progress, stop.module, step.ladder);
   let task;
   if (useLadder) {
@@ -116,13 +116,15 @@ function realizeClimb(progress, stop, rng, step, { preferSub = false, tourBand =
     task = generateLadderTask(stop.module, step.ladder, rng, {
       op: op || undefined,
       race: true,
+      usedLesen,
     });
   } else {
     const skillId = pickSkill(progress, stop, rng, { preferSub });
-    const level = stop.module === "geld" && !rappenUnlocked(progress)
+    let level = stop.module === "geld" && !rappenUnlocked(progress)
       ? Math.max(step.skillLevel, tourBand === "hard" ? 3 : tourBand === "medium" ? 2 : step.skillLevel)
       : step.skillLevel;
-    task = generateTask(skillId, level, rng, { race: true });
+    if (stop.module === "lesen" && tourBand) level = Math.max(2, tourBand === "hard" ? 3 : 2);
+    task = generateTask(skillId, level, rng, { race: true, usedLesen });
     task.ladder = 1;
   }
   return stamp(task, {
@@ -154,14 +156,15 @@ export function generateBergetappe(progress, stageId, rng) {
   if (!stop) throw new Error(`unknown stage ${stageId}`);
   const max = ladderMax(stop.module);
   const tasks = [];
+  const usedLesen = new Set();
   for (let i = 0; i < BERG_COUNT; i++) {
     const step = bergStep(i, max);
     const preferSub = needsSubtraction(stop) && (stop.focus === "sub" || i % 3 === 2);
-    tasks.push(realizeClimb(progress, stop, rng, step, { preferSub }));
+    tasks.push(realizeClimb(progress, stop, rng, step, { preferSub, usedLesen }));
   }
   if (needsSubtraction(stop) && !tasks.some(taskHasSub)) {
     const step = bergStep(BERG_COUNT - 1, max);
-    tasks[BERG_COUNT - 1] = realizeClimb(progress, stop, rng, step, { preferSub: true });
+    tasks[BERG_COUNT - 1] = realizeClimb(progress, stop, rng, step, { preferSub: true, usedLesen });
   }
   return tasks;
 }
@@ -194,17 +197,18 @@ function tourSlots(rng) {
 
 export function generateLeTour(progress, rng) {
   const slots = tourSlots(rng);
+  const usedLesen = new Set();
   const tasks = slots.map((stageId) => {
     const stop = stationById(stageId);
     const band = tourBandFor(rng);
     const step = tourStep(progress, stop, band);
     const preferSub = needsSubtraction(stop) && (stop.focus === "sub" || rng.chance(0.45));
-    return realizeClimb(progress, stop, rng, step, { preferSub, tourBand: band });
+    return realizeClimb(progress, stop, rng, step, { preferSub, tourBand: band, usedLesen });
   });
   if (!tasks.some(taskHasSub)) {
     const minus = stationById("minus");
     const step = tourStep(progress, minus, "hard");
-    tasks[tasks.length - 1] = realizeClimb(progress, minus, rng, step, { preferSub: true, tourBand: "hard" });
+    tasks[tasks.length - 1] = realizeClimb(progress, minus, rng, step, { preferSub: true, tourBand: "hard", usedLesen });
   }
   return tasks;
 }
