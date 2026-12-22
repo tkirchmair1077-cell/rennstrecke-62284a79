@@ -1,4 +1,4 @@
-import { makeRng } from "./engine/rng.js";
+import { makeRuntimeRng } from "./engine/rng.js";
 import { moduleById, stationById } from "./engine/skills.js";
 import {
   ensureSkill,
@@ -14,6 +14,7 @@ import {
   clearLadderPin,
 } from "./engine/progress.js";
 import { generateRace, generateSession, checkTask, checkWallBrick, hintFor, canFill, emptyCells } from "./engine/tasks.js";
+import { createSeen, loadRecentSignatures, pushRecentSignatures, taskSignature } from "./engine/signature.js";
 import { generateBergetappe, generateLeTour, noteBerg, noteTour } from "./engine/climb.js";
 import { loadProgress, saveProgress, downloadBackup, readBackupText } from "./storage.js";
 import { chime, setMuted } from "./audio.js";
@@ -181,49 +182,80 @@ function gateKey(key) {
   draw();
 }
 
+function roundMemory() {
+  const recent = loadRecentSignatures();
+  return { recent, seen: createSeen(recent), usedLesen: new Set() };
+}
+
 function startTrain(id) {
   const station = id ? stationById(id) : null;
   const moduleId = station?.module || id || null;
-  const rng = makeRng(`${Date.now()}-train-${Math.random()}`);
-  const tasks = generateSession(state.progress, rng, { module: moduleId, focus: station?.focus || null, count: 8 });
+  const memory = roundMemory();
+  const rng = makeRuntimeRng();
+  const tasks = generateSession(state.progress, rng, {
+    module: moduleId,
+    focus: station?.focus || null,
+    count: 8,
+    seen: memory.seen,
+    usedLesen: memory.usedLesen,
+    recent: memory.recent,
+  });
   const title = station?.title || (moduleId ? moduleById(moduleId)?.title : "Trainingsrunde");
-  begin("train", moduleId || "mix", title || "Trainingsrunde", tasks, station?.id || moduleId || "mix");
+  begin("train", moduleId || "mix", title || "Trainingsrunde", tasks, station?.id || moduleId || "mix", memory);
 }
 
 function startRace(id) {
   const station = stationById(id);
   const moduleId = station?.module || id;
-  const rng = makeRng(`${Date.now()}-race-${Math.random()}`);
-  const tasks = generateRace(state.progress, moduleId, rng, { focus: station?.focus || null });
+  const memory = roundMemory();
+  const rng = makeRuntimeRng();
+  const tasks = generateRace(state.progress, moduleId, rng, {
+    focus: station?.focus || null,
+    seen: memory.seen,
+    usedLesen: memory.usedLesen,
+    recent: memory.recent,
+  });
   const mod = moduleById(moduleId);
-  begin("race", moduleId, `${station?.title || mod.title} · Rennen`, tasks, station?.id || moduleId);
+  begin("race", moduleId, `${station?.title || mod.title} · Rennen`, tasks, station?.id || moduleId, memory);
 }
 
 function startBerg(id) {
   const station = stationById(id);
   const moduleId = station?.module || id;
-  const rng = makeRng(`${Date.now()}-berg-${Math.random()}`);
-  const tasks = generateBergetappe(state.progress, station?.id || id, rng);
-  begin("berg", moduleId, `${station?.title || moduleById(moduleId)?.title} · Bergetappe`, tasks, station?.id || id);
+  const memory = roundMemory();
+  const rng = makeRuntimeRng();
+  const tasks = generateBergetappe(state.progress, station?.id || id, rng, {
+    seen: memory.seen,
+    usedLesen: memory.usedLesen,
+    recent: memory.recent,
+  });
+  begin("berg", moduleId, `${station?.title || moduleById(moduleId)?.title} · Bergetappe`, tasks, station?.id || id, memory);
 }
 
 function startTour() {
-  const rng = makeRng(`${Date.now()}-tour-${Math.random()}`);
-  const tasks = generateLeTour(state.progress, rng);
-  begin("tour", "mix", "Le Tour · Gesamtwertung", tasks, "tour");
+  const memory = roundMemory();
+  const rng = makeRuntimeRng();
+  const tasks = generateLeTour(state.progress, rng, {
+    seen: memory.seen,
+    usedLesen: memory.usedLesen,
+    recent: memory.recent,
+  });
+  begin("tour", "mix", "Le Tour · Gesamtwertung", tasks, "tour", memory);
 }
 
 function examMode(session) {
   return Boolean(session && (session.mode === "race" || session.mode === "berg" || session.mode === "tour"));
 }
 
-function begin(mode, moduleId, title, tasks, stageId) {
+function begin(mode, moduleId, title, tasks, stageId, memory = null) {
   state.session = {
     mode,
     module: moduleId,
     stage: stageId || moduleId,
     title,
     tasks,
+    seen: memory?.seen || createSeen(tasks.map(taskSignature)),
+    usedLesen: memory?.usedLesen || new Set(tasks.map((task) => task.passageId).filter(Boolean)),
     index: 0,
     correct: 0,
     startedAt: Date.now(),
@@ -560,9 +592,11 @@ function maybeExtendOrFinish() {
   const session = state.session;
   const elapsed = Date.now() - session.startedAt;
   if (session.mode === "train" && session.tasks.length < 10 && elapsed < 5 * 60 * 1000) {
-    const more = generateSession(state.progress, makeRng(`${Date.now()}-extra`), {
+    const more = generateSession(state.progress, makeRuntimeRng(), {
       module: session.module === "mix" ? null : session.module,
       count: 1,
+      seen: session.seen,
+      usedLesen: session.usedLesen,
     });
     session.tasks.push(more[0]);
     prepareTask();
@@ -609,6 +643,7 @@ function finishSession() {
       at: Date.now(),
     });
   }
+  pushRecentSignatures(session.tasks.map(taskSignature));
   save();
   state.finish = {
     correct: session.correct,
@@ -642,6 +677,7 @@ function stopRound() {
       correct: session.correct,
       total: done,
     });
+    pushRecentSignatures(session.tasks.slice(0, done).map(taskSignature));
     save();
   }
   state.session = null;

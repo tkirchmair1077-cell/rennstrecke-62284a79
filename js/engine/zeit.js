@@ -30,8 +30,7 @@ export function generateZeitLadder(level, rng) {
 }
 
 function genHour(level, rng) {
-  const easy = [1, 2, 3, 6, 9, 12];
-  const hour = level === 1 ? rng.pick(easy) : rng.int(1, 12);
+  const hour = rng.int(1, 12);
   return hourTask("clock-hour", level, hour, 0, {
     type: "clock",
     answer: hour,
@@ -40,10 +39,7 @@ function genHour(level, rng) {
 }
 
 function genLater(level, rng) {
-  let hour;
-  if (level === 1) hour = rng.int(1, 6);
-  else if (level === 2) hour = rng.int(1, 11);
-  else hour = rng.int(1, 12);
+  const hour = rng.int(1, 12);
   const answer = hour === 12 ? 1 : hour + 1;
   return hourTask("clock-later", level, hour, 0, {
     type: "clock",
@@ -54,8 +50,7 @@ function genLater(level, rng) {
 }
 
 function genHalf(level, rng) {
-  const easy = [3, 6, 9, 12];
-  const hour = level === 1 ? rng.pick(easy) : rng.int(1, 12);
+  const hour = rng.int(1, 12);
   return hourTask("clock-half", level, hour, 30, {
     type: "pair",
     answerA: hour,

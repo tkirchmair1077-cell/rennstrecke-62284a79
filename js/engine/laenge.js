@@ -5,10 +5,24 @@ const OBJECTS = [
   { name: "Radiergummi", unit: "cm" },
   { name: "Büroklammer", unit: "cm" },
   { name: "Fingernagel", unit: "cm" },
+  { name: "Heft", unit: "cm" },
+  { name: "Lineal", unit: "cm" },
+  { name: "Trinkflasche", unit: "cm" },
+  { name: "Handschuh", unit: "cm" },
+  { name: "Klingel", unit: "cm" },
+  { name: "Schlüssel", unit: "cm" },
+  { name: "Löffel", unit: "cm" },
+  { name: "Zahnbürste", unit: "cm" },
   { name: "Velo", unit: "m" },
   { name: "Tür", unit: "m" },
   { name: "Zimmer", unit: "m" },
   { name: "Schulweg", unit: "m" },
+  { name: "Turnhalle", unit: "m" },
+  { name: "Schwimmbecken", unit: "m" },
+  { name: "Pausenplatz", unit: "m" },
+  { name: "Veloweg", unit: "m" },
+  { name: "Korridor", unit: "m" },
+  { name: "Gartenzaun", unit: "m" },
 ];
 
 function clampLevel(level) {
@@ -114,7 +128,7 @@ function genSub(level, rng) {
 
 function genConvert(level, rng) {
   if (level === 1) {
-    const metres = rng.int(1, 5);
+    const metres = rng.int(1, 9);
     return task("len-convert", level, {
       type: "number",
       op: "convert",
@@ -127,8 +141,8 @@ function genConvert(level, rng) {
     });
   }
   if (level === 2) {
-    const metres = rng.int(1, 3);
-    const cm = rng.pick([10, 20, 30, 40, 50, 60, 70, 80, 90]);
+    const metres = rng.int(1, 6);
+    const cm = rng.pick([5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90]);
     return task("len-convert", level, {
       type: "number",
       op: "convert",
@@ -140,8 +154,8 @@ function genConvert(level, rng) {
       prompt: `${metres} m ${cm} cm = wie viele cm?`,
     });
   }
-  const metres = rng.int(1, 4);
-  const cm = rng.pick([0, 10, 25, 30, 50, 75]);
+  const metres = rng.int(1, 8);
+  const cm = rng.pick([0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80]);
   const total = metres * 100 + cm;
   return task("len-convert", level, {
     type: "pair",

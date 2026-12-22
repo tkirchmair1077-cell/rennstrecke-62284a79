@@ -14,8 +14,13 @@ import { generateLaenge } from "./laenge.js";
 import { levelOf, planSkills, activeLadder, weakestLevel } from "./progress.js";
 import { SKILLS } from "./skills.js";
 import { generateLadderTask } from "./ladder.js";
+import { createSeen, rememberTask, taskSignature } from "./signature.js";
+import { skillsForModule } from "./skills.js";
+import { rappenUnlocked } from "./progress.js";
 
 let seq = 1;
+
+export { taskSignature };
 
 export function generateTask(skillId, level, rng, opts = {}) {
   const meta = SKILLS[skillId];
@@ -50,18 +55,64 @@ function realize(progress, skillId, rng, opts) {
   return task;
 }
 
+function siblingSkills(progress, skillId) {
+  const meta = SKILLS[skillId];
+  if (!meta) return skillId ? [skillId] : [];
+  const rappen = rappenUnlocked(progress);
+  let ids = skillsForModule(meta.module, { rappen });
+  if (meta.op === "add" || meta.op === "sub") {
+    const focused = ids.filter((id) => SKILLS[id].op === meta.op);
+    if (focused.length) ids = focused;
+  }
+  return [skillId, ...ids.filter((id) => id !== skillId)];
+}
+
+function acceptTask(task, seen, usedLesen) {
+  rememberTask(seen, task);
+  if (task?.passageId && usedLesen instanceof Set) usedLesen.add(task.passageId);
+  return task;
+}
+
+function realizeUnique(progress, skillId, rng, opts) {
+  const seen = opts.seen instanceof Set ? opts.seen : null;
+  const usedLesen = opts.usedLesen;
+  const tries = opts.tries || 48;
+  let last = null;
+  const skills = seen ? siblingSkills(progress, skillId) : [skillId];
+  for (const nextSkill of skills) {
+    for (let i = 0; i < tries; i++) {
+      const trialUsed = usedLesen instanceof Set ? new Set(usedLesen) : usedLesen;
+      const task = realize(progress, nextSkill, rng, { ...opts, usedLesen: trialUsed });
+      last = task;
+      if (!seen) return acceptTask(task, seen, usedLesen);
+      const sig = taskSignature(task);
+      if (!seen.has(sig)) return acceptTask(task, seen, usedLesen);
+    }
+  }
+  return acceptTask(last, seen, usedLesen);
+}
+
+function fillUnique(progress, ids, rng, opts) {
+  const seen = opts.seen instanceof Set ? opts.seen : createSeen(opts.recent);
+  const usedLesen = opts.usedLesen instanceof Set ? opts.usedLesen : new Set();
+  return ids.map((id, index) => realizeUnique(progress, id, rng, {
+    ...opts,
+    index,
+    seen,
+    usedLesen,
+  }));
+}
+
 export function generateSession(progress, rng, opts = {}) {
   const count = opts.count || 8;
   const ids = planSkills(progress, rng, { ...opts, race: false, count });
-  const usedLesen = opts.usedLesen instanceof Set ? opts.usedLesen : new Set();
-  return ids.map((id, index) => realize(progress, id, rng, { race: false, index, count, usedLesen }));
+  return fillUnique(progress, ids, rng, { ...opts, race: false, count });
 }
 
 export function generateRace(progress, moduleId, rng, opts = {}) {
   const count = 10;
   const ids = planSkills(progress, rng, { module: moduleId, race: true, count, focus: opts.focus || null });
-  const usedLesen = opts.usedLesen instanceof Set ? opts.usedLesen : new Set();
-  return ids.map((id, index) => realize(progress, id, rng, { race: true, index, count, usedLesen }));
+  return fillUnique(progress, ids, rng, { ...opts, race: true, count, moduleId });
 }
 
 export function parseWhole(raw) {
