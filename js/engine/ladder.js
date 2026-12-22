@@ -3,7 +3,7 @@
 import { generateRechnen } from "./rechnen.js";
 import { generateWall, solveFromBase, wallOk, revealOnePerRow } from "./mauern.js";
 import { generateStellenwert, canonical, valueOf } from "./stellenwert.js";
-import { changeCents, greedy, splitCents } from "./geld.js";
+import { changeCents, greedy, splitCents, SHOP_ITEMS } from "./geld.js";
 import { generateMalLadder } from "./mal.js";
 import { generateZeitLadder } from "./zeit.js";
 import { generateSprungLadder } from "./sprung.js";
@@ -168,12 +168,22 @@ const SUB_STORIES = [
   (a, b) => `Im Korb liegen ${a} Steine. ${b} rollen weg. Wie viele bleiben?`,
   (a, b) => `Du hast ${a} Punkte. ${b} Punkte fallen weg. Wie viele bleiben?`,
   (a, b) => `Der Trail ist ${a} Meter lang. ${b} Meter bist du schon gefahren. Wie viele Meter fehlen noch?`,
+  (a, b) => `Im Heft sind ${a} Aufgaben. ${b} sind schon gelöst. Wie viele bleiben?`,
+  (a, b) => `Auf dem Teller liegen ${a} Guetzli. ${b} werden gegessen. Wie viele bleiben?`,
+  (a, b) => `Mia hat ${a} Murmeln. ${b} gibt sie weiter. Wie viele hat Mia noch?`,
+  (a, b) => `Im Bus sitzen ${a} Kinder. ${b} steigen aus. Wie viele bleiben sitzen?`,
+  (a, b) => `Der Vorrat hat ${a} Äpfel. ${b} Äpfel kommen in den Korb. Wie viele bleiben im Vorrat?`,
 ];
 
 const ADD_STORIES = [
   (a, b) => `Du sammelst ${a} Punkte und dann noch ${b} Punkte. Wie viele Punkte sind das?`,
   (a, b) => `Im Veloladen kostet die Klingel ${a} Fr. und das Licht ${b} Fr. Wie viel kosten beide zusammen?`,
   (a, b) => `Auf dem Platz stehen ${a} Velos und ${b} Velos. Wie viele Velos sind das zusammen?`,
+  (a, b) => `Nora hat ${a} Sticker und bekommt noch ${b} Sticker. Wie viele Sticker sind das?`,
+  (a, b) => `Im Glas sind ${a} Perlen, dann kommen ${b} Perlen dazu. Wie viele Perlen sind das?`,
+  (a, b) => `Die Klasse sammelt ${a} Blätter und danach ${b} Blätter. Wie viele Blätter sind das?`,
+  (a, b) => `Luca liest ${a} Seiten und danach noch ${b} Seiten. Wie viele Seiten sind das?`,
+  (a, b) => `Am Stand liegen ${a} Birnen und ${b} Birnen. Wie viele Birnen sind das zusammen?`,
 ];
 
 function genStory(rng, op) {
@@ -321,25 +331,42 @@ function mixedPair(rng) {
   };
 }
 
-const RP_STEPS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+const RP_STEPS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
+const RP_TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+const MONEY_NAMES = ["Mia", "Luca", "Nora", "Lea", "Tim", "Sara", "Ben", "Emma", "Jonas", "Nina"];
+const MONEY_SHOPS = [
+  { name: "Veloladen", kind: "velo", place: "im Veloladen" },
+  { name: "Bäckerei", kind: "beck", place: "in der Bäckerei" },
+  { name: "Kiosk", kind: "kiosk", place: "im Kiosk" },
+  { name: "Marktstand", kind: "markt", place: "am Marktstand" },
+  { name: "Quartierladen", kind: "laden", place: "im Quartierladen" },
+];
 
 function genMoney(level, rng, kind) {
   if (level <= 2) {
-    const roll = kind || rng.pick(["count", "pay", "count"]);
+    const roll = kind || rng.pick(["count", "pay", "count", "pay"]);
     return roll === "pay" ? mixedPay(rng) : mixedCount(rng);
   }
-  const roll = kind || rng.pick(["change", "shop"]);
+  const roll = kind || rng.pick(["change", "shop", "change"]);
   return roll === "shop" ? mixedShop(rng) : mixedChange(rng);
 }
 
 function mixedCount(rng) {
-  const ids = ["rp10", "rp20", "rp50", "fr1", "fr2"];
+  const ids = ["rp5", "rp10", "rp20", "rp50", "fr1", "fr2"];
+  const value = { rp5: 5, rp10: 10, rp20: 20, rp50: 50, fr1: 100, fr2: 200 };
   let pieces = [];
   let cents = 0;
-  for (let i = 0; i < 30; i++) {
-    pieces = [rng.pick(["fr1", "fr2"]), rng.pick(["rp10", "rp20", "rp50"]), rng.pick(ids)];
-    cents = pieces.reduce((sum, id) => sum + ({ rp10: 10, rp20: 20, rp50: 50, fr1: 100, fr2: 200 })[id], 0);
-    if (cents % 100 !== 0 && cents <= 500) break;
+  for (let i = 0; i < 40; i++) {
+    const n = rng.int(3, 5);
+    pieces = Array.from({ length: n }, () => rng.pick(ids));
+    if (!pieces.some((id) => id.startsWith("fr"))) pieces[0] = rng.pick(["fr1", "fr2"]);
+    if (!pieces.some((id) => id.startsWith("rp"))) pieces[1] = rng.pick(["rp5", "rp10", "rp20", "rp50"]);
+    cents = pieces.reduce((sum, id) => sum + value[id], 0);
+    if (cents % 100 !== 0 && cents <= 700) break;
+  }
+  if (cents % 100 === 0) {
+    pieces = [...pieces, "rp20"];
+    cents += 20;
   }
   const parts = splitCents(cents);
   return {
@@ -361,12 +388,13 @@ function mixedCount(rng) {
 function mixedPay(rng) {
   const bank = ["fr1", "fr2", "rp10", "rp20", "rp50"];
   let price = 0;
-  for (let i = 0; i < 20; i++) {
-    const fr = rng.int(1, 4);
-    const rp = rng.pick(RP_STEPS);
+  for (let i = 0; i < 30; i++) {
+    const fr = rng.int(1, 8);
+    const rp = rng.pick(RP_TENS);
     price = fr * 100 + rp;
-    if (greedy(price, bank)) break;
+    if (price <= 900 && greedy(price, bank)) break;
   }
+  if (!greedy(price, bank)) price = 350;
   return {
     type: "pay",
     module: "geld",
@@ -391,9 +419,15 @@ function mixedChange(rng) {
   const fr = rng.int(0, Math.max(0, maxFr));
   let price = fr * 100 + rp;
   if (price >= paid) price = rp;
+  if (price % 100 === 0) price += rng.pick(RP_TENS);
+  if (price >= paid) price = rp;
   const change = changeCents(paid, price);
   const parts = splitCents(change);
   const payPiece = paidFr === 5 ? "fr5" : paidFr === 10 ? "fr10" : "fr20";
+  const who = rng.pick(MONEY_NAMES);
+  const prompt = rng.chance(0.4)
+    ? `${who} bezahlt ${formatDecimalFrancs(price)} mit ${paidFr} Fr. Wie viel Rückgeld? Schreibe Franken und Rappen.`
+    : `Der Preis ist ${formatDecimalFrancs(price)}. Du bezahlst mit ${paidFr} Fr. Wie viel Rückgeld? Schreibe Franken und Rappen.`;
   return {
     type: "change",
     module: "geld",
@@ -409,26 +443,54 @@ function mixedChange(rng) {
     answerA: parts.fr,
     answerB: parts.rp,
     payPiece,
-    prompt: `Der Preis ist ${formatDecimalFrancs(price)}. Du bezahlst mit ${paidFr} Fr. Wie viel Rückgeld? Schreibe Franken und Rappen.`,
+    prompt,
   };
 }
 
-const RP_SHOP = [
-  { id: "klingel", name: "Klingel", cents: 350 },
-  { id: "flasche", name: "Trinkflasche", cents: 420 },
-  { id: "licht", name: "Licht", cents: 280 },
-  { id: "schloss", name: "Schloss", cents: 180 },
-  { id: "helm", name: "Helm", cents: 1250 },
-  { id: "pumpe", name: "Pumpe", cents: 1550 },
-  { id: "reifen", name: "Ersatzreifen", cents: 3000 },
-];
+function mixedPrice(rng, item, budget) {
+  const lo = Math.max(15, item.min || 50);
+  const hi = Math.max(lo, item.max || item.cents + 40);
+  let cents = rng.int(lo, hi);
+  cents = Math.max(5, Math.round(cents / 5) * 5);
+  if (cents % 100 === 0) cents += rng.pick([5, 10, 15, 20, 25, 50, 75]);
+  if (cents >= budget && cents % 100 === 0) cents += 5;
+  return cents;
+}
 
 function mixedShop(rng) {
   const paidFr = rng.pick([5, 10, 20]);
   const budget = paidFr * 100;
-  const cheap = RP_SHOP.filter((item) => item.cents < budget && item.cents % 100 !== 0);
-  const over = RP_SHOP.filter((item) => item.cents > budget);
-  const items = rng.shuffle([...rng.shuffle(cheap).slice(0, 2), over.length ? rng.pick(over) : null].filter(Boolean));
+  const shop = rng.pick(MONEY_SHOPS);
+  const pool = [
+    ...rng.shuffle(SHOP_ITEMS.filter((item) => item.kind === shop.kind)),
+    ...rng.shuffle(SHOP_ITEMS.filter((item) => item.kind !== shop.kind)),
+  ];
+  const cheap = [];
+  const over = [];
+  for (const item of pool) {
+    const cents = mixedPrice(rng, item, budget);
+    const row = { id: item.id, name: item.name, cents };
+    if (cents < budget && cents % 100 !== 0) cheap.push(row);
+    else if (cents > budget) over.push(row);
+    if (cheap.length >= 6 && over.length >= 3) break;
+  }
+  if (cheap.length < 2) {
+    cheap.push({ id: "sticker", name: "Sticker", cents: Math.min(budget - 5, 150) });
+    cheap.push({ id: "brot", name: "Brötli", cents: Math.min(budget - 10, 120) });
+  }
+  if (!over.length) over.push({ id: "reifen", name: "Ersatzreifen", cents: budget + 250 });
+  const picked = [];
+  const used = new Set();
+  const preferred = cheap.filter((item) => SHOP_ITEMS.find((row) => row.id === item.id)?.kind === shop.kind);
+  const cheapOrder = [...rng.shuffle(preferred), ...rng.shuffle(cheap.filter((item) => !preferred.includes(item)))];
+  for (const item of cheapOrder) {
+    if (used.has(item.id)) continue;
+    used.add(item.id);
+    picked.push(item);
+    if (picked.length >= 2) break;
+  }
+  const decoy = rng.pick(over.filter((item) => !used.has(item.id))) || over[0];
+  const items = rng.shuffle([...picked, decoy]);
   return {
     type: "shop",
     mode: "change",
@@ -443,6 +505,6 @@ function mixedShop(rng) {
     payPiece: paidFr === 5 ? "fr5" : paidFr === 10 ? "fr10" : "fr20",
     items: items.map((item) => ({ ...item, priceText: formatDecimalFrancs(item.cents) })),
     unit: "pair",
-    prompt: `Veloladen. Du bezahlst mit ${paidFr} Fr. Wähle etwas und rechne das Rückgeld.`,
+    prompt: `${shop.name}. Du bezahlst mit ${paidFr} Fr. Wähle etwas und rechne das Rückgeld.`,
   };
 }

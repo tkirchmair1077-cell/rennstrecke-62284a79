@@ -78,7 +78,7 @@ function oddTerm(level, rng) {
 }
 
 function parity(level, rng) {
-  const even = level === 1 ? rng.pick([2, 4, 6, 8, 10]) : rng.int(1, 12) * 2;
+  const even = level === 1 ? rng.int(1, 15) * 2 : rng.int(1, 40) * 2;
   let odd = even + rng.pick([1, 3, 5]);
   if (odd > 100) odd = even - 1;
   const pair = rng.chance(0.5) ? [even, odd] : [odd, even];

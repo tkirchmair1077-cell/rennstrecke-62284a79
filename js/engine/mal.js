@@ -51,12 +51,15 @@ function genSkip(level, rng) {
   const sequence = Array.from({ length: shown }, (_, i) => start + i * step);
   const next = start + shown * step;
   if (next > maxAnswer || next < 0 || sequence.some((n) => n < 0 || n > 100)) {
+    const safeStep = 2;
+    const safeStart = rng.int(1, 6) * safeStep;
+    const safeSeq = Array.from({ length: shown }, (_, i) => safeStart + i * safeStep);
     return base("skip-count", level, {
       type: "skip",
       lehrplan: "MA.1.A.2",
-      step: 2,
-      sequence: [2, 4, 6, 8],
-      answer: 10,
+      step: safeStep,
+      sequence: safeSeq,
+      answer: safeStart + shown * safeStep,
       prompt: "Zähle in Zweierschritten. Welche Zahl kommt als Nächstes?",
     });
   }
@@ -97,7 +100,7 @@ function genDouble(level, rng) {
       prompt: `Halbiere ${n}.`,
     });
   }
-  const n = level === 1 ? rng.int(1, 10) : rng.int(1, 10) * 5;
+  const n = level === 1 ? rng.pick([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20]) : rng.int(1, 10) * 5;
   return base("double-half", level, {
     type: "double",
     kind: "double",
@@ -163,7 +166,7 @@ export function validMal(task) {
   if (task.type === "double") {
     if (!Number.isInteger(task.n) || task.n < 1 || task.answer > 100) return false;
     if (task.kind === "half") return task.n % 10 === 0 && task.answer * 2 === task.n;
-    return task.answer === task.n * 2 && (task.n <= 10 || task.n % 5 === 0);
+    return task.answer === task.n * 2 && task.answer <= 100 && (task.n <= 10 || task.n % 5 === 0);
   }
   if (task.type === "skip") {
     if (![2, 5, 10, -2, -5, -10].includes(task.step)) return false;

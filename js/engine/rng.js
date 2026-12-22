@@ -1,4 +1,4 @@
-/** Seeded RNG (mulberry32). Same seed → same sequence. */
+/** Seeded RNG (mulberry32). Same seed → same sequence. Runtime uses crypto entropy. */
 
 export function hashString(text) {
   let h = 2166136261;
@@ -10,8 +10,24 @@ export function hashString(text) {
   return h >>> 0;
 }
 
+/** High-entropy seed for live play. Tests keep injecting numeric or string seeds. */
+export function runtimeSeed() {
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj && typeof cryptoObj.getRandomValues === "function") {
+    const buf = new Uint32Array(4);
+    cryptoObj.getRandomValues(buf);
+    return `${buf[0]}-${buf[1]}-${buf[2]}-${buf[3]}`;
+  }
+  return `${Date.now()}-${Math.random()}-${Math.random()}-${Math.random()}`;
+}
+
+export function makeRuntimeRng() {
+  return makeRng(runtimeSeed());
+}
+
 export function makeRng(seed) {
-  let a = (typeof seed === "number" ? seed : hashString(seed)) >>> 0;
+  const resolved = seed == null || seed === "" ? runtimeSeed() : seed;
+  let a = (typeof resolved === "number" ? resolved : hashString(resolved)) >>> 0;
   if (a === 0) a = 0x6d2b79f5;
 
   function next() {

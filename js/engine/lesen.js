@@ -456,10 +456,6 @@ function poolFor(level, used) {
   return open.length ? open : pool;
 }
 
-function remember(item, used) {
-  if (used instanceof Set && item?.id) used.add(item.id);
-}
-
 export function buildLesenTask(item, rng) {
   const labels = rng.shuffle([item.answer, ...item.wrong]);
   const choices = labels.map((label, index) => ({
@@ -485,7 +481,6 @@ export function generateLesen(skill, level, rng, opts = {}) {
   const lv = clampLevel(level);
   const used = opts.usedLesen;
   const item = rng.pick(poolFor(lv, used));
-  remember(item, used);
   return buildLesenTask(item, rng);
 }
 

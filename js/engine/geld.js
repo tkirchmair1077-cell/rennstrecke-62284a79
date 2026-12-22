@@ -14,23 +14,61 @@ export const PIECES = [
 ];
 
 export const SHOP_ITEMS = [
-  { id: "klingel", name: "Klingel", cents: 300 },
-  { id: "flasche", name: "Trinkflasche", cents: 400 },
-  { id: "handschuhe", name: "Handschuhe", cents: 600 },
-  { id: "brille", name: "Schutzbrille", cents: 700 },
-  { id: "licht", name: "Licht", cents: 800 },
-  { id: "schloss", name: "Schloss", cents: 900 },
-  { id: "helm", name: "Helm", cents: 1200 },
-  { id: "trikot", name: "Trikot", cents: 1500 },
-  { id: "pumpe", name: "Pumpe", cents: 2500 },
-  { id: "reifen", name: "Ersatzreifen", cents: 3000 },
-  { id: "kappe", name: "Ventilkappe", cents: 80 },
-  { id: "reflektor", name: "Reflektor", cents: 120 },
-  { id: "sticker", name: "Sticker", cents: 150 },
-  { id: "klicker", name: "Speichenklicker", cents: 230 },
+  { id: "klingel", name: "Klingel", cents: 300, min: 200, max: 450, kind: "velo" },
+  { id: "flasche", name: "Trinkflasche", cents: 400, min: 250, max: 550, kind: "velo" },
+  { id: "handschuhe", name: "Handschuhe", cents: 600, min: 400, max: 900, kind: "velo" },
+  { id: "brille", name: "Schutzbrille", cents: 700, min: 500, max: 950, kind: "velo" },
+  { id: "licht", name: "Licht", cents: 800, min: 450, max: 1200, kind: "velo" },
+  { id: "schloss", name: "Schloss", cents: 900, min: 600, max: 1400, kind: "velo" },
+  { id: "helm", name: "Helm", cents: 1200, min: 900, max: 1800, kind: "velo" },
+  { id: "trikot", name: "Trikot", cents: 1500, min: 1200, max: 2200, kind: "velo" },
+  { id: "pumpe", name: "Pumpe", cents: 2500, min: 1800, max: 2800, kind: "velo" },
+  { id: "reifen", name: "Ersatzreifen", cents: 3000, min: 2200, max: 3500, kind: "velo" },
+  { id: "kappe", name: "Ventilkappe", cents: 80, min: 40, max: 120, kind: "velo" },
+  { id: "reflektor", name: "Reflektor", cents: 120, min: 80, max: 180, kind: "velo" },
+  { id: "sticker", name: "Sticker", cents: 150, min: 70, max: 220, kind: "kiosk" },
+  { id: "klicker", name: "Speichenklicker", cents: 230, min: 150, max: 320, kind: "velo" },
+  { id: "gipfeli", name: "Gipfeli", cents: 180, min: 140, max: 250, kind: "beck" },
+  { id: "brot", name: "Brötli", cents: 120, min: 90, max: 180, kind: "beck" },
+  { id: "weggli", name: "Weggli", cents: 110, min: 80, max: 160, kind: "beck" },
+  { id: "brezel", name: "Brezel", cents: 160, min: 120, max: 220, kind: "beck" },
+  { id: "schoggi", name: "Schoggistängeli", cents: 150, min: 100, max: 250, kind: "kiosk" },
+  { id: "glace", name: "Glace", cents: 250, min: 180, max: 350, kind: "kiosk" },
+  { id: "saft", name: "Apfelsaft", cents: 220, min: 150, max: 320, kind: "kiosk" },
+  { id: "nuss", name: "Nussstange", cents: 190, min: 140, max: 280, kind: "beck" },
+  { id: "apfel", name: "Apfel", cents: 90, min: 60, max: 140, kind: "markt" },
+  { id: "banane", name: "Banane", cents: 80, min: 50, max: 130, kind: "markt" },
+  { id: "birne", name: "Birne", cents: 100, min: 70, max: 150, kind: "markt" },
+  { id: "guetzli", name: "Guetzli", cents: 280, min: 200, max: 380, kind: "beck" },
+  { id: "heft", name: "Heft", cents: 250, min: 180, max: 350, kind: "laden" },
+  { id: "stift", name: "Farbstift", cents: 140, min: 80, max: 220, kind: "laden" },
+  { id: "kleber", name: "Leimstift", cents: 320, min: 220, max: 420, kind: "laden" },
+  { id: "radierer", name: "Radiergummi", cents: 110, min: 70, max: 180, kind: "laden" },
+  { id: "karte", name: "Postkarte", cents: 170, min: 100, max: 250, kind: "kiosk" },
+  { id: "ballon", name: "Ballon", cents: 130, min: 80, max: 200, kind: "kiosk" },
+  { id: "seife", name: "Seife", cents: 350, min: 250, max: 480, kind: "laden" },
+  { id: "tasche", name: "Stofftasche", cents: 450, min: 300, max: 700, kind: "laden" },
+  { id: "muesli", name: "Müesliriegel", cents: 160, min: 110, max: 240, kind: "kiosk" },
+  { id: "torte", name: "Torte", cents: 1800, min: 1400, max: 2400, kind: "beck" },
+  { id: "zeitung", name: "Zeitschrift", cents: 1200, min: 1100, max: 1600, kind: "kiosk" },
+  { id: "korb", name: "Früchtekorb", cents: 1400, min: 1200, max: 1800, kind: "markt" },
+  { id: "thek", name: "Schulthek", cents: 2200, min: 1800, max: 3200, kind: "laden" },
 ];
 
 const BY_ID = Object.fromEntries(PIECES.map((p) => [p.id, p]));
+
+const SHOPS = [
+  { id: "velo", name: "Veloladen", place: "im Veloladen" },
+  { id: "beck", name: "Bäckerei", place: "in der Bäckerei" },
+  { id: "kiosk", name: "Kiosk", place: "im Kiosk" },
+  { id: "markt", name: "Marktstand", place: "am Marktstand" },
+  { id: "laden", name: "Quartierladen", place: "im Quartierladen" },
+];
+
+const BUYERS = ["Mia", "Luca", "Nora", "Lea", "Tim", "Sara", "Ben", "Emma", "Jonas", "Nina", "Leo", "Lara"];
+
+const RP_NICE = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
+const RP_TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
 
 export function pieceById(id) {
   return BY_ID[id] || null;
@@ -87,23 +125,110 @@ function lvOf(level) {
 }
 
 function pile(rng, ids, minN, maxN, maxCents) {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     const n = rng.int(minN, maxN);
     const pieces = Array.from({ length: n }, () => rng.pick(ids));
     const cents = moneyValue(pieces);
     if (cents > 0 && cents <= maxCents) return { pieces, cents };
   }
-  const id = ids[0];
-  return { pieces: [id, id], cents: pieceById(id).cents * 2 };
+  const id = rng.pick(ids);
+  const other = rng.pick(ids);
+  return { pieces: [id, other], cents: pieceById(id).cents + pieceById(other).cents };
 }
 
-function shopSelection(rng, budgetCents, pool) {
-  const ok = pool.filter((it) => it.cents < budgetCents && it.cents > 0);
-  const over = pool.filter((it) => it.cents > budgetCents);
-  const cheap = rng.shuffle(ok).slice(0, 2);
-  const decoy = over.length ? rng.pick(over) : null;
+function roundPrice(cents, { wholeFrancs = false, tensOnly = false } = {}) {
+  let n = Math.max(5, Math.round(cents / 5) * 5);
+  if (wholeFrancs) n = Math.max(100, Math.round(n / 100) * 100);
+  if (tensOnly) n = Math.max(10, Math.round(n / 10) * 10);
+  return n;
+}
+
+function priceFor(rng, item, opts = {}) {
+  const lo = item.min || Math.max(5, item.cents - 80);
+  const hi = item.max || item.cents + 80;
+  if (opts.wholeFrancs) {
+    const minFr = Math.max(1, Math.round(lo / 100) || 1);
+    const maxFr = Math.max(minFr, Math.round(hi / 100));
+    return rng.int(minFr, maxFr) * 100;
+  }
+  const raw = rng.int(lo, Math.max(lo, hi));
+  return roundPrice(raw, opts);
+}
+
+function pickShop(rng, preferKind) {
+  if (preferKind && rng.chance(0.28)) {
+    const hit = SHOPS.find((shop) => shop.id === preferKind);
+    if (hit) return hit;
+  }
+  return rng.pick(SHOPS);
+}
+
+function catalogFor(kind) {
+  const same = SHOP_ITEMS.filter((item) => item.kind === kind);
+  return same.length >= 3 ? same : SHOP_ITEMS;
+}
+
+function shopSelection(rng, budgetCents, pool, opts = {}) {
+  const priced = pool.map((item) => {
+    const cents = priceFor(rng, item, opts);
+    return { id: item.id, name: item.name, cents, kind: item.kind };
+  });
+  const ok = priced.filter((it) => it.cents < budgetCents && it.cents > 0);
+  let over = priced.filter((it) => it.cents > budgetCents);
+  if (!over.length) {
+    const bump = opts.wholeFrancs ? 100 : 50;
+    over = priced
+      .filter((it) => !ok.some((cheap) => cheap.id === it.id) || it.cents >= budgetCents)
+      .map((it) => ({ ...it, cents: Math.max(it.cents, budgetCents + bump) }));
+    if (!over.length && priced.length) {
+      const item = priced[priced.length - 1];
+      over = [{ ...item, cents: budgetCents + bump }];
+    }
+  }
+  const cheap = rng.shuffle(ok).slice(0, rng.int(2, Math.min(3, Math.max(2, ok.length))));
+  let decoy = over.length ? rng.pick(over) : null;
+  if (!decoy) {
+    const expensive = SHOP_ITEMS.filter((item) => (item.max || item.cents) > budgetCents);
+    if (expensive.length) {
+      const item = rng.pick(expensive);
+      decoy = { id: item.id, name: item.name, cents: Math.max(budgetCents + 50, roundPrice(item.max || budgetCents + 100, opts)), kind: item.kind };
+    }
+  }
+  const used = new Set(cheap.map((it) => it.id));
+  if (decoy && used.has(decoy.id)) {
+    const alt = SHOP_ITEMS.find((item) => !used.has(item.id));
+    if (alt) decoy = { id: alt.id, name: alt.name, cents: budgetCents + (opts.wholeFrancs ? 100 : 50), kind: alt.kind };
+  }
   const items = rng.shuffle(decoy ? [...cheap, decoy] : cheap);
-  return items.map((it) => ({ id: it.id, name: it.name, cents: it.cents }));
+  const unique = [];
+  const seen = new Set();
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    unique.push({ id: item.id, name: item.name, cents: item.cents });
+  }
+  if (unique.filter((it) => it.cents <= budgetCents).length < 1) {
+    const fallback = pool[0] || SHOP_ITEMS[0];
+    const cheapCents = opts.wholeFrancs
+      ? Math.max(100, budgetCents - 100)
+      : Math.max(10, budgetCents - (opts.tensOnly ? 20 : 15));
+    unique.unshift({ id: fallback.id, name: fallback.name, cents: cheapCents });
+  }
+  if (!unique.some((it) => it.cents > budgetCents)) {
+    const decoyId = unique.some((it) => it.id === "helm") ? "reifen" : "helm";
+    const decoyName = decoyId === "helm" ? "Helm" : "Ersatzreifen";
+    unique.push({ id: decoyId, name: decoyName, cents: budgetCents + (opts.wholeFrancs ? 200 : 150) });
+  }
+  const affordable = unique.filter((it) => it.cents <= budgetCents);
+  const pricey = unique.filter((it) => it.cents > budgetCents);
+  return [...affordable.slice(0, 3), ...pricey.slice(0, 1)];
+}
+
+function payPieceFor(paidFr) {
+  if (paidFr === 5) return "fr5";
+  if (paidFr === 10) return "fr10";
+  if (paidFr === 20) return "fr20";
+  return "fr50";
 }
 
 export function generateGeld(skill, level, rng) {
@@ -147,7 +272,7 @@ function moneyTask(skill, level, extra) {
 }
 
 function genRecognizeFr(level, rng) {
-  const ids = level === 1 ? ["fr1", "fr2", "fr5"] : level === 2 ? ["fr1", "fr2", "fr5", "fr10"] : ["fr2", "fr5", "fr10", "fr20"];
+  const ids = level === 1 ? ["fr1", "fr2", "fr5"] : level === 2 ? ["fr1", "fr2", "fr5", "fr10"] : ["fr1", "fr2", "fr5", "fr10", "fr20"];
   const id = rng.pick(ids);
   const cents = pieceById(id).cents;
   return moneyTask("recognize-fr", level, {
@@ -160,9 +285,11 @@ function genRecognizeFr(level, rng) {
 }
 
 function genCountFr(level, rng) {
-  const ids = level === 1 ? ["fr1", "fr2"] : level === 2 ? ["fr1", "fr2", "fr5"] : ["fr1", "fr2", "fr5", "fr10"];
-  const max = level === 1 ? 1000 : level === 2 ? 2000 : 4000;
-  const { pieces, cents } = pile(rng, ids, 2, level === 1 ? 4 : 5, max);
+  const ids = level === 1 ? ["fr1", "fr2", "fr5"] : level === 2 ? ["fr1", "fr2", "fr5", "fr10"] : ["fr1", "fr2", "fr5", "fr10"];
+  const max = level === 1 ? 1200 : level === 2 ? 2500 : 4000;
+  const minN = 2;
+  const maxN = level === 1 ? 5 : 6;
+  const { pieces, cents } = pile(rng, ids, minN, maxN, max);
   return moneyTask("count-fr", level, {
     type: "count",
     pieces,
@@ -175,7 +302,7 @@ function genCountFr(level, rng) {
 
 function genPayFr(level, rng) {
   const bank = level === 1 ? ["fr1", "fr2", "fr5"] : ["fr1", "fr2", "fr5", "fr10"];
-  const francs = level === 1 ? rng.int(3, 9) : level === 2 ? rng.int(6, 18) : rng.int(11, 30);
+  const francs = level === 1 ? rng.int(2, 12) : level === 2 ? rng.int(4, 19) : rng.int(8, 30);
   const priceCents = francs * 100;
   const solution = greedy(priceCents, bank);
   return moneyTask("pay-fr", level, {
@@ -190,11 +317,18 @@ function genPayFr(level, rng) {
 }
 
 function genChangeFr(level, rng) {
-  const paidFr = level === 1 ? rng.pick([5, 10]) : level === 2 ? rng.pick([10, 20]) : 20;
-  const priceFr = level === 3 ? rng.int(11, 19) : rng.int(1, paidFr - 1);
+  const paidChoices = level === 1 ? [5, 10] : level === 2 ? [5, 10, 20] : [10, 20];
+  const paidFr = rng.pick(paidChoices);
+  const priceFr = rng.int(1, paidFr - 1);
   const paid = paidFr * 100;
   const price = priceFr * 100;
   const change = changeCents(paid, price);
+  const buyer = rng.pick(BUYERS);
+  const shop = pickShop(rng);
+  const story = rng.chance(0.45);
+  const prompt = story
+    ? `${buyer} kauft ${shop.place} etwas für ${priceFr} Fr. und bezahlt mit ${paidFr} Fr. Wie viel Rückgeld gibt es?`
+    : `Der Preis ist ${priceFr} Fr. Du bezahlst mit ${paidFr} Fr. Wie viel Rückgeld bekommst du?`;
   return moneyTask("change-fr", level, {
     type: "change",
     lehrplan: "MA.3.A.2",
@@ -202,16 +336,19 @@ function genChangeFr(level, rng) {
     paidCents: paid,
     unit: "fr",
     answer: change / 100,
-    payPiece: paidFr === 5 ? "fr5" : paidFr === 10 ? "fr10" : paidFr === 20 ? "fr20" : "fr50",
-    prompt: `Der Preis ist ${priceFr} Fr. Du bezahlst mit ${paidFr} Fr. Wie viel Rückgeld bekommst du?`,
+    payPiece: payPieceFor(paidFr),
+    prompt,
   });
 }
 
 function genShopFr(level, rng) {
-  const pool = SHOP_ITEMS.filter((it) => it.cents % 100 === 0 && it.cents >= 300 && it.cents <= 3000);
+  const shop = pickShop(rng, "velo");
+  const pool = catalogFor(shop.id).filter((it) => (it.max || it.cents) >= 100);
+  const budgetFr = level === 1 ? rng.pick([5, 8, 10]) : level === 2 ? rng.pick([8, 10, 12]) : rng.pick([10, 15, 20]);
+  const budgetCents = budgetFr * 100;
+  const items = shopSelection(rng, budgetCents, pool.length ? pool : SHOP_ITEMS, { wholeFrancs: true });
+  const buyer = rng.pick(BUYERS);
   if (level === 1) {
-    const budgetCents = 1000;
-    const items = shopSelection(rng, budgetCents, pool);
     return moneyTask("shop-fr", level, {
       type: "shop",
       mode: "exact",
@@ -220,30 +357,31 @@ function genShopFr(level, rng) {
       items,
       bank: ["fr1", "fr2", "fr5"],
       unit: "fr",
-      prompt: "Veloladen. Du hast 10 Fr. Wähle etwas, das du bezahlen kannst, und lege den Preis genau in die Kasse.",
+      prompt: `${shop.name}. ${buyer} hat ${budgetFr} Fr. Wähle etwas, das du bezahlen kannst, und lege den Preis genau in die Kasse.`,
     });
   }
-  const budgetCents = level === 2 ? 1000 : 2000;
-  const items = shopSelection(rng, budgetCents, pool);
-  const payPiece = budgetCents === 1000 ? "fr10" : "fr20";
+  const payPiece = budgetFr <= 10 ? "fr10" : "fr20";
+  const paidCents = payPiece === "fr10" ? 1000 : 2000;
+  const payBudget = Math.min(budgetCents, paidCents);
+  const shelf = shopSelection(rng, payBudget, pool.length ? pool : SHOP_ITEMS, { wholeFrancs: true });
   return moneyTask("shop-fr", level, {
     type: "shop",
     mode: "change",
     lehrplan: "MA.3.A.2 · NMG.6.4",
-    budgetCents,
-    paidCents: budgetCents,
+    budgetCents: payBudget,
+    paidCents,
     payPiece,
-    items,
+    items: shelf,
     unit: "fr",
-    prompt: `Veloladen. Du bezahlst mit ${formatMoney(budgetCents)}. Wähle etwas und rechne das Rückgeld.`,
+    prompt: `${shop.name}. Du bezahlst mit ${formatMoney(paidCents)}. Wähle etwas und rechne das Rückgeld.`,
   });
 }
 
 function genCompareFr(level, rng) {
-  const ids = level === 1 ? ["fr1", "fr2"] : ["fr1", "fr2", "fr5"];
-  const max = level === 1 ? 800 : 2000;
-  let left = pile(rng, ids, 2, 4, max);
-  let right = pile(rng, ids, 2, 4, max);
+  const ids = level === 1 ? ["fr1", "fr2", "fr5"] : ["fr1", "fr2", "fr5", "fr10"];
+  const max = level === 1 ? 1200 : 2500;
+  let left = pile(rng, ids, 2, 5, max);
+  let right = pile(rng, ids, 2, 5, max);
   if (rng.chance(0.15)) right = { pieces: left.pieces.slice(), cents: left.cents };
   const answer = left.cents === right.cents ? "equal" : left.cents > right.cents ? "left" : "right";
   return moneyTask("compare-fr", level, {
@@ -270,9 +408,9 @@ function genRecognizeRp(level, rng) {
 }
 
 function genCountRp(level, rng) {
-  const ids = level === 1 ? ["rp10", "rp20", "rp50"] : level === 2 ? ["rp5", "rp10", "rp20", "rp50", "fr1"] : ["rp5", "rp10", "rp20", "rp50", "fr1", "fr2"];
-  const max = level === 1 ? 200 : 500;
-  const { pieces, cents } = pile(rng, ids, 2, 4, max);
+  const ids = level === 1 ? ["rp5", "rp10", "rp20", "rp50"] : level === 2 ? ["rp5", "rp10", "rp20", "rp50", "fr1"] : ["rp5", "rp10", "rp20", "rp50", "fr1", "fr2"];
+  const max = level === 1 ? 250 : level === 2 ? 500 : 700;
+  const { pieces, cents } = pile(rng, ids, 2, level === 1 ? 5 : 6, max);
   const parts = splitCents(cents);
   return moneyTask("count-rp", level, {
     type: "count",
@@ -286,8 +424,21 @@ function genCountRp(level, rng) {
 }
 
 function genConvert(level, rng) {
-  const kind = level === 1 ? rng.pick(["fr-to-rp", "half"]) : rng.pick(["fr-to-rp", "mixed-to-rp", "rp-to-fr"]);
-  if (kind === "half" || (kind === "fr-to-rp" && level === 1 && rng.chance(0.4))) {
+  const kinds = level === 1
+    ? ["fr-to-rp", "half", "fr-to-rp", "one"]
+    : ["fr-to-rp", "mixed-to-rp", "rp-to-fr", "half", "rp-only"];
+  const kind = rng.pick(kinds);
+  if (kind === "half") {
+    return moneyTask("convert-rp", level, {
+      type: "number",
+      unit: "rp",
+      answer: 50,
+      fromCents: 50,
+      prompt: "½ Fr. = wie viele Rappen?",
+      lehrplan: "MA.3.A.2",
+    });
+  }
+  if (kind === "one" || (kind === "fr-to-rp" && level === 1 && rng.chance(0.35))) {
     return moneyTask("convert-rp", level, {
       type: "number",
       unit: "rp",
@@ -298,7 +449,7 @@ function genConvert(level, rng) {
     });
   }
   if (kind === "fr-to-rp") {
-    const fr = level === 1 ? 1 : rng.int(1, 5);
+    const fr = level === 1 ? rng.int(1, 4) : rng.int(1, 9);
     return moneyTask("convert-rp", level, {
       type: "number",
       unit: "rp",
@@ -309,8 +460,8 @@ function genConvert(level, rng) {
     });
   }
   if (kind === "mixed-to-rp") {
-    const fr = rng.int(1, 3);
-    const rp = rng.pick([10, 20, 30, 50, 70]);
+    const fr = rng.int(1, 6);
+    const rp = rng.pick(RP_NICE);
     const cents = fr * 100 + rp;
     return moneyTask("convert-rp", level, {
       type: "number",
@@ -321,7 +472,21 @@ function genConvert(level, rng) {
       lehrplan: "MA.3.A.2",
     });
   }
-  const cents = rng.pick([150, 230, 250, 320, 400, 80, 50]);
+  if (kind === "rp-only") {
+    const cents = rng.pick(RP_NICE);
+    return moneyTask("convert-rp", level, {
+      type: "pair",
+      unit: "pair",
+      answerA: 0,
+      answerB: cents,
+      fromCents: cents,
+      prompt: `${cents} Rp. = wie viele Franken und Rappen?`,
+      lehrplan: "MA.3.A.2",
+    });
+  }
+  const fr = rng.int(0, 5);
+  const rp = rng.pick(RP_NICE);
+  const cents = fr * 100 + rp;
   const parts = splitCents(cents);
   return moneyTask("convert-rp", level, {
     type: "pair",
@@ -335,11 +500,24 @@ function genConvert(level, rng) {
 }
 
 function genChangeRp(level, rng) {
-  const paid = level === 1 ? 200 : level === 2 ? rng.pick([200, 500]) : 500;
-  const prices = [30, 50, 80, 120, 150, 180, 230, 250, 320].filter((c) => c < paid);
-  const price = rng.pick(prices);
+  const paidChoices = level === 1 ? [200, 500] : level === 2 ? [200, 500, 1000] : [500, 1000, 2000];
+  const paid = rng.pick(paidChoices);
+  const step = level === 1 ? RP_TENS : RP_NICE;
+  let price = rng.pick(step);
+  if (level >= 2) {
+    const maxFr = Math.max(0, Math.floor(paid / 100) - 1);
+    const fr = rng.int(0, maxFr);
+    price = fr * 100 + rng.pick(step);
+  }
+  if (price >= paid) price = rng.pick(step.filter((n) => n < paid));
+  if (price % 5 !== 0) price -= price % 5;
   const change = changeCents(paid, price);
   const parts = splitCents(change);
+  const buyer = rng.pick(BUYERS);
+  const prompt = rng.chance(0.4)
+    ? `${buyer} bezahlt ${formatMoney(price)} mit ${formatMoney(paid)}. Wie viel Rückgeld? Schreibe Franken und Rappen.`
+    : `Der Preis ist ${formatMoney(price)}. Du bezahlst mit ${formatMoney(paid)}. Wie viel Rückgeld? Schreibe Franken und Rappen.`;
+  const payPiece = paid === 200 ? "fr2" : paid === 500 ? "fr5" : paid === 1000 ? "fr10" : "fr20";
   return moneyTask("change-rp", level, {
     type: "change",
     lehrplan: "MA.3.A.2",
@@ -348,20 +526,18 @@ function genChangeRp(level, rng) {
     unit: "pair",
     answerA: parts.fr,
     answerB: parts.rp,
-    payPiece: paid === 200 ? "fr2" : "fr5",
-    prompt: `Der Preis ist ${formatMoney(price)}. Du bezahlst mit ${formatMoney(paid)}. Wie viel Rückgeld? Schreibe Franken und Rappen.`,
+    payPiece,
+    prompt,
   });
 }
 
 function genShopRp(level, rng) {
-  const small = SHOP_ITEMS.filter((it) => it.cents < 500 && it.cents % 100 !== 0);
-  const decoys = SHOP_ITEMS.filter((it) => it.cents >= 600);
-  const budgetCents = level === 3 ? 500 : 200;
-  const pool = [
-    ...small.filter((it) => it.cents < budgetCents),
-    ...decoys,
-  ];
-  const items = shopSelection(rng, budgetCents, pool.length ? pool : SHOP_ITEMS);
+  const shop = pickShop(rng);
+  const budgetChoices = level === 1 ? [200, 300] : level === 2 ? [200, 400, 500] : [400, 500, 800];
+  const budgetCents = rng.pick(budgetChoices);
+  const pool = catalogFor(shop.id);
+  const items = shopSelection(rng, budgetCents, pool, { tensOnly: level === 1 });
+  const buyer = rng.pick(BUYERS);
   if (level === 1) {
     return moneyTask("shop-rp", level, {
       type: "shop",
@@ -369,9 +545,9 @@ function genShopRp(level, rng) {
       lehrplan: "MA.3.A.2 · NMG.6.5",
       budgetCents,
       items,
-      bank: ["rp10", "rp20", "rp50", "fr1"],
+      bank: ["rp5", "rp10", "rp20", "rp50", "fr1", "fr2"],
       unit: "pair",
-      prompt: `Veloladen. Du hast ${formatMoney(budgetCents)}. Wähle etwas und bezahle genau.`,
+      prompt: `${shop.name}. ${buyer} hat ${formatMoney(budgetCents)}. Wähle etwas und bezahle genau.`,
     });
   }
   return moneyTask("shop-rp", level, {
@@ -380,10 +556,10 @@ function genShopRp(level, rng) {
     lehrplan: "MA.3.A.2 · NMG.6.5",
     budgetCents,
     paidCents: budgetCents,
-    payPiece: budgetCents === 200 ? "fr2" : "fr5",
+    payPiece: budgetCents <= 200 ? "fr2" : budgetCents <= 500 ? "fr5" : "fr10",
     items,
     unit: "pair",
-    prompt: `Veloladen. Du bezahlst mit ${formatMoney(budgetCents)}. Wähle etwas und rechne das Rückgeld in Franken und Rappen.`,
+    prompt: `${shop.name}. Du bezahlst mit ${formatMoney(budgetCents)}. Wähle etwas und rechne das Rückgeld in Franken und Rappen.`,
   });
 }
 

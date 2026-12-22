@@ -90,7 +90,7 @@ function genSplit(level, rng) {
 }
 
 function genRebundle(level, rng) {
-  const maxTens = level === 1 ? 2 : level === 2 ? 6 : 9;
+  const maxTens = level === 1 ? 4 : 9;
   const tens = rng.int(0, maxTens);
   const ones = 10;
   const answer = valueOf(tens, ones);

@@ -160,6 +160,66 @@ export function itemGraphic(id) {
   if (id === "sticker") {
     return svg("svg", common, svg("circle", { cx: 40, cy: 32, r: 18, fill: "#8ecae6", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M40 18l3 8h8l-6 5 2 8-7-5-7 5 2-8-6-5h8z", fill: "#ffd24a" }));
   }
+  if (id === "apfel") {
+    return svg("svg", common, svg("circle", { cx: 40, cy: 36, r: 16, fill: "#d64545", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M40 20c2-8 10-10 12-8", fill: "none", stroke: "#3f7d4e", "stroke-width": 3 }));
+  }
+  if (id === "banane") {
+    return svg("svg", common, svg("path", { d: "M18 40c8 14 36 16 46 2c-10 4-28 2-36-10c8-2 16-2 22 2c-8-16-28-16-32 6z", fill: "#ffe14a", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "birne") {
+    return svg("svg", common, svg("ellipse", { cx: 40, cy: 38, rx: 14, ry: 16, fill: "#c6d96a", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M40 22c0-8 6-10 8-8", fill: "none", stroke: "#3f7d4e", "stroke-width": 3 }));
+  }
+  if (id === "gipfeli") {
+    return svg("svg", common, svg("path", { d: "M16 40c4-18 44-18 48 0c-10 8-38 8-48 0z", fill: "#e0b15a", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M24 36c8-8 24-8 32 0", fill: "none", stroke: ink, "stroke-width": 2 }));
+  }
+  if (id === "brot") {
+    return svg("svg", common, svg("ellipse", { cx: 40, cy: 36, rx: 20, ry: 14, fill: "#e8c27a", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M28 32h24", fill: "none", stroke: ink, "stroke-width": 2 }));
+  }
+  if (id === "weggli") {
+    return svg("svg", common, svg("circle", { cx: 40, cy: 34, r: 16, fill: "#f0d7a0", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M40 20v28M26 34h28", fill: "none", stroke: ink, "stroke-width": 2 }));
+  }
+  if (id === "brezel") {
+    return svg("svg", common, svg("path", { d: "M24 40c0-16 12-22 16-10c4-12 16-6 16 10c0 10-10 14-16 6c-6 8-16 4-16-6z", fill: "#d7a15a", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "nuss") {
+    return svg("svg", common, svg("rect", { x: 16, y: 24, width: 48, height: 20, rx: 10, fill: "#c4845a", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 30, cy: 34, r: 3, fill: "#6b3a1f" }), svg("circle", { cx: 40, cy: 34, r: 3, fill: "#6b3a1f" }), svg("circle", { cx: 50, cy: 34, r: 3, fill: "#6b3a1f" }));
+  }
+  if (id === "guetzli") {
+    return svg("svg", common, svg("circle", { cx: 40, cy: 34, r: 16, fill: "#e0b15a", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 34, cy: 30, r: 2, fill: ink }), svg("circle", { cx: 46, cy: 32, r: 2, fill: ink }), svg("circle", { cx: 40, cy: 40, r: 2, fill: ink }));
+  }
+  if (id === "torte") {
+    return svg("svg", common, svg("path", { d: "M18 44 L40 16 L62 44 Z", fill: "#f0d7c4", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 40, cy: 22, r: 4, fill: "#d64545", stroke: ink, "stroke-width": 2 }));
+  }
+  if (id === "schoggi" || id === "muesli") {
+    return svg("svg", common, svg("rect", { x: 18, y: 22, width: 44, height: 22, rx: 4, fill: "#8d4e2a", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "glace") {
+    return svg("svg", common, svg("circle", { cx: 40, cy: 24, r: 12, fill: "#f0d7c4", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M30 30 L40 56 L50 30", fill: "#e0b15a", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "saft") {
+    return svg("svg", common, svg("rect", { x: 28, y: 12, width: 24, height: 40, rx: 6, fill: "#e07a2f", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "heft" || id === "karte" || id === "zeitung") {
+    return svg("svg", common, svg("rect", { x: 22, y: 12, width: 36, height: 42, rx: 3, fill: "#fff3b0", stroke: ink, "stroke-width": 3 }), svg("line", { x1: 30, y1: 24, x2: 50, y2: 24, stroke: ink, "stroke-width": 2 }));
+  }
+  if (id === "stift") {
+    return svg("svg", common, svg("rect", { x: 34, y: 8, width: 12, height: 40, rx: 2, fill: "#2f6f9f", stroke: ink, "stroke-width": 3 }), svg("polygon", { points: "34,48 46,48 40,58", fill: "#e0b15a", stroke: ink, "stroke-width": 2 }));
+  }
+  if (id === "kleber" || id === "radierer" || id === "seife") {
+    return svg("svg", common, svg("rect", { x: 24, y: 20, width: 32, height: 24, rx: 6, fill: "#d7e8c8", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "tasche" || id === "thek") {
+    return svg("svg", common, svg("rect", { x: 20, y: 24, width: 40, height: 26, rx: 4, fill: "#c4845a", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M30 24 v-8 h20 v8", fill: "none", stroke: ink, "stroke-width": 3 }));
+  }
+  if (id === "korb") {
+    return svg("svg", common, svg("path", { d: "M18 28 h44 l-6 24 h-32 z", fill: "#e0b15a", stroke: ink, "stroke-width": 3 }), svg("path", { d: "M28 28 v-8 h24 v8", fill: "none", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 32, cy: 36, r: 5, fill: "#d64545" }), svg("circle", { cx: 46, cy: 38, r: 5, fill: "#c6d96a" }));
+  }
+  if (id === "ballon") {
+    return svg("svg", common, svg("ellipse", { cx: 40, cy: 26, rx: 14, ry: 18, fill: "#d64545", stroke: ink, "stroke-width": 3 }), svg("line", { x1: 40, y1: 44, x2: 40, y2: 58, stroke: ink, "stroke-width": 2 }));
+  }
+  if (id === "klicker" || id === "reifen") {
+    return svg("svg", common, svg("circle", { cx: 40, cy: 32, r: 18, fill: "none", stroke: ink, "stroke-width": 4 }), svg("circle", { cx: 40, cy: 32, r: 6, fill: "#1e3d32" }));
+  }
   return svg("svg", common, svg("circle", { cx: 40, cy: 32, r: 8, fill: "#1e3d32" }), svg("circle", { cx: 18, cy: 32, r: 8, fill: "none", stroke: ink, "stroke-width": 3 }), svg("circle", { cx: 62, cy: 32, r: 8, fill: "none", stroke: ink, "stroke-width": 3 }));
 }
 
