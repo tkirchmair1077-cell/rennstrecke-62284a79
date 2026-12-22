@@ -301,7 +301,12 @@ function dock(task, session, actions) {
     return box;
   }
   if (task.type === "pick" || (task.type === "audit" && session.auditStep !== "fix") || task.type === "choice" || (task.type === "shop" && session.shopStep !== "pay")) {
-    box.append(el("p", { class: "sub dock-note" }, task.type === "shop" ? "Tippe einen Artikel." : "Tippe die grössere Menge."));
+    const note = task.type === "shop"
+      ? "Tippe einen Artikel."
+      : task.module === "lesen"
+        ? "Tippe die passende Antwort."
+        : "Tippe die grössere Menge.";
+    box.append(el("p", { class: "sub dock-note" }, note));
     return box;
   }
   if (needsPair(task, session)) box.append(pairReadout(task, session, actions));

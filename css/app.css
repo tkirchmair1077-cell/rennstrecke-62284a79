@@ -1112,10 +1112,15 @@ h1, h2, h3, .brand, .hello, .station-title, .btn, .key, .finish-banner, .award-t
 .prompt, .eq, .big-num, .seq { font-family: var(--display); }
 .story-text {
   font-size: 1.2rem;
+  line-height: 1.55;
   background: white;
   border-radius: 18px;
-  padding: 14px 16px;
+  padding: 16px 18px;
+  margin: 0 0 14px;
   box-shadow: var(--shadow);
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .pick-list { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 12px; }
 .pick { min-height: 56px; }
