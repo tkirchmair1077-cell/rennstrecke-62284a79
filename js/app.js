@@ -693,7 +693,6 @@ function finishSession() {
   state.session = null;
   state.view = "finish";
   draw();
-  flushPendingReload();
 }
 
 function stopRound() {
@@ -885,11 +884,15 @@ function showParentTab(tab) {
 }
 
 async function serverReachable() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
   try {
-    const res = await fetch("./sw.js", { cache: "no-cache" });
-    return Boolean(res && res.ok);
+    const res = await fetch(`./reach-check?t=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
+    return Boolean(res) && res.status < 500;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -987,7 +990,7 @@ let reloading = false;
 
 function flushPendingReload() {
   if (!pendingReload || reloading) return;
-  if (state.view === "play") return;
+  if (state.view === "play" || state.view === "finish") return;
   reloading = true;
   sessionStorage.setItem("rennstrecke-sw-reload", "1");
   window.location.reload();

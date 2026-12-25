@@ -25,7 +25,19 @@ test("running version is 15 and parent copy uses Swiss spelling", () => {
   assert.match(screens, /Neue Version laden/);
   assert.match(app, /Kein Internet\. Versuch es später nochmals\./);
   assert.equal(screens.includes("ß") || app.includes("ß"), false);
-  assert.match(app, /state\.view === "play"/);
+  assert.match(app, /state\.view === "play" \|\| state\.view === "finish"/);
+  const finishBody = app.slice(app.indexOf("function finishSession()"), app.indexOf("function stopRound()"));
+  assert.equal(finishBody.includes("flushPendingReload"), false);
+  assert.match(app.slice(app.indexOf("function goHome()"), app.indexOf("function openStage")), /flushPendingReload\(\)/);
+  assert.match(app, /reach-check/);
+  assert.match(app, /res\.status < 500/);
+  assert.equal(app.includes('fetch("./sw.js"'), false);
+  const reachAt = app.indexOf("async function serverReachable");
+  const loadAt = app.indexOf("async function loadNewVersion");
+  const reachBody = app.slice(reachAt, loadAt);
+  const loadBody = app.slice(loadAt, app.indexOf("function toggleStageRounds"));
+  assert.match(reachBody, /cache: "no-store"/);
+  assert.ok(loadBody.indexOf("serverReachable") < loadBody.indexOf("caches.delete"));
 });
 
 test("every module import and the page assets carry the release query", () => {
@@ -50,6 +62,8 @@ test("service worker reloads install requests and does not ignore release querie
   assert.equal(sw.includes("ignoreSearch"), false);
   assert.match(sw, /js\/app\.js\?v=15/);
   assert.match(sw, /css\/app\.css\?v=15/);
+  assert.match(sw, /reach-check/);
+  assert.match(sw, /cache: "no-store"/);
   const app = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
   assert.match(app, /updateViaCache: "none"/);
   assert.match(app, /pageshow/);

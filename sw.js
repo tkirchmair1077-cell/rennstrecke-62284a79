@@ -139,6 +139,10 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/reach-check")) {
+    event.respondWith(fetch(req.url, { cache: "no-store" }));
+    return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     if (wantsNetwork(url, req)) return networkFirst(req, cache);
