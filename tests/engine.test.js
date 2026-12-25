@@ -653,23 +653,25 @@ test("rows 2, 5 and 10 stay inside 100 with packed groups", () => {
 test("clock tasks are full hours, one hour later, or half hours", () => {
   for (let i = 0; i < 30; i++) {
     const rng = makeRng(`zeit-${i}`);
-    for (const skill of ["clock-hour", "clock-later", "clock-half"]) {
+    for (const skill of ["clock-hour", "clock-later", "clock-half", "clock-digital"]) {
       const task = generateTask(skill, (i % 3) + 1, rng);
       assert.equal(validZeit(task), true, skill);
       assert.equal(/ß/.test(task.prompt), false);
       if (task.type === "pair") {
         assert.equal(checkTask(task, { a: String(task.answerA), b: String(task.answerB) }), true);
         assert.equal(checkTask(task, { a: String(task.answerA), b: "0" }), false);
+      } else if (task.type === "pick") {
+        assert.equal(checkTask(task, { choice: task.answer }), true);
       } else {
         assert.equal(checkTask(task, { value: String(task.answer) }), true);
       }
     }
     const later = generateLadderTask("zeit", 2, rng);
-    assert.equal(later.skill, "clock-later");
     assert.equal(later.showMinute, 0);
+    assert.ok(later.skill === "clock-later" || later.skill === "clock-digital");
     const half = generateLadderTask("zeit", 3, rng);
     assert.equal(half.showMinute, 30);
-    assert.equal(half.answerB, 30);
+    if (half.skill === "clock-half") assert.equal(half.answerB, 30);
   }
 });
 

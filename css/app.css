@@ -872,7 +872,7 @@ h3 { margin: 0; font-size: 1.05rem; }
   margin: 4px 0 12px;
 }
 
-.clock { max-width: min(240px, 46vw); height: auto; }
+.clock { max-width: min(260px, 72vw); height: auto; }
 
 .groups {
   display: flex;

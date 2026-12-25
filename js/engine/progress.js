@@ -503,6 +503,13 @@ export function planSkills(progress, rng, opts = {}) {
     const subs = inModule.length ? inModule : Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && !SKILLS[id].rappen);
     ensureFromTail(picked, rng, 0, (id) => SKILLS[id].op === "sub", subs, 1);
   }
+  if (moduleId === "zeit") {
+    const digital = pool.filter((id) => id === "clock-digital");
+    const classic = pool.filter((id) => id !== "clock-digital");
+    const minDigital = count >= 10 ? 3 : 2;
+    if (digital.length) ensureFromTail(picked, rng, 0, (id) => id === "clock-digital", digital, minDigital);
+    if (classic.length) ensureFromTail(picked, rng, 0, (id) => id !== "clock-digital", classic, Math.max(2, count - minDigital - 1));
+  }
   if (!moduleId) {
     const walls = pool.filter((id) => SKILLS[id].module === "mauern");
     if (walls.length && !picked.some((id) => SKILLS[id].module === "mauern")) {

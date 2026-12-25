@@ -221,7 +221,7 @@ export function renderStage(state, actions) {
         : null,
       mod.id === "mauern" ? el("p", { class: "sub" }, "Immer nur zwei Steine addieren. Der obere Stein ist ihre Summe.") : null,
       mod.id === "mal" ? el("p", { class: "sub" }, "Nur die Reihen 2, 5 und 10. Lose Punkte bleiben unter 10 und liegen dicht beieinander.") : null,
-      mod.id === "zeit" ? el("p", { class: "sub" }, "Volle Stunde: langer Zeiger auf der 12. Halbe Stunde: langer Zeiger auf der 6, das sind 30 Minuten.") : null,
+      mod.id === "zeit" ? el("p", { class: "sub" }, "Volle Stunde: langer Zeiger auf der 12. Halbe Stunde: langer Zeiger auf der 6, das sind 30 Minuten. Manchmal tippst du die digitale Zeit, zum Beispiel 07:30.") : null,
       mod.id === "laenge" ? el("p", { class: "sub" }, "1 m = 100 cm. Kleine Dinge misst du in cm, grosse in m.") : null,
       el("button", { type: "button", class: "btn", "data-action": "train", onClick: () => actions.startTrain(stop?.id || mod.id) }, "Training"),
       el("button", { type: "button", class: "btn btn-race", "data-action": "race", onClick: () => actions.startRace(stop?.id || mod.id) }, "Rennen", el("span", { class: "btn-sub" }, "10 Aufgaben, ohne Tipp")),

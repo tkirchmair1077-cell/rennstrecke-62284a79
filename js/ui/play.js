@@ -80,9 +80,13 @@ function figure(task, session, actions) {
   if (task.type === "story") return el("div");
   if (task.module === "rechnen") return equation(task, session);
   if (task.module === "mal") return malFigure(task, session);
+  if (task.module === "zeit") {
+    const clock = el("div", { class: "clock-card" }, clockSvg(task.showHour, task.showMinute));
+    if (task.type === "pick") return el("div", {}, clock, pickList(task, actions));
+    return clock;
+  }
   if (task.type === "pick") return pickList(task, actions);
   if (task.type === "audit") return auditFigure(task, session, actions);
-  if (task.module === "zeit") return el("div", { class: "clock-card" }, clockSvg(task.showHour, task.showMinute));
   if (task.type === "wall") return wall(task, session, actions);
   if (task.type === "rods" || task.type === "rebundle") return rodsFigure(task.tens, task.ones);
   if (task.type === "pair" && task.module === "stellenwert") {
@@ -303,7 +307,7 @@ function dock(task, session, actions) {
   if (task.type === "pick" || (task.type === "audit" && session.auditStep !== "fix") || task.type === "choice" || (task.type === "shop" && session.shopStep !== "pay")) {
     const note = task.type === "shop"
       ? "Tippe einen Artikel."
-      : task.module === "lesen"
+      : task.module === "lesen" || task.module === "zeit"
         ? "Tippe die passende Antwort."
         : "Tippe die grössere Menge.";
     box.append(el("p", { class: "sub dock-note" }, note));

@@ -6,7 +6,7 @@ import { generateStellenwert, checkBuild } from "./stellenwert.js";
 import { checkGeld } from "./geld.js";
 import { generateGeld } from "./geld.js";
 import { generateMal } from "./mal.js";
-import { generateZeit } from "./zeit.js";
+import { generateZeit, ensureZeitDigital, digitalMatches, isDigitalZeit } from "./zeit.js";
 import { generateSprung } from "./sprung.js";
 import { generateFehler } from "./fehler.js";
 import { generateLesen } from "./lesen.js";
@@ -106,13 +106,19 @@ function fillUnique(progress, ids, rng, opts) {
 export function generateSession(progress, rng, opts = {}) {
   const count = opts.count || 8;
   const ids = planSkills(progress, rng, { ...opts, race: false, count });
-  return fillUnique(progress, ids, rng, { ...opts, race: false, count });
+  const tasks = fillUnique(progress, ids, rng, { ...opts, race: false, count });
+  const zeitCount = tasks.filter((task) => task.module === "zeit").length;
+  if (!zeitCount) return tasks;
+  const minDigital = opts.module === "zeit" && tasks.length >= 8 ? 3 : zeitCount >= 8 ? 3 : 1;
+  return ensureZeitDigital(tasks, rng, minDigital);
 }
 
 export function generateRace(progress, moduleId, rng, opts = {}) {
   const count = 10;
   const ids = planSkills(progress, rng, { module: moduleId, race: true, count, focus: opts.focus || null });
-  return fillUnique(progress, ids, rng, { ...opts, race: true, count, moduleId });
+  const tasks = fillUnique(progress, ids, rng, { ...opts, race: true, count, moduleId });
+  if (moduleId !== "zeit") return tasks;
+  return ensureZeitDigital(tasks, rng, 3);
 }
 
 export function parseWhole(raw) {
@@ -131,7 +137,8 @@ export function checkTask(task, input) {
   if (task.type === "wall") return false;
   if (task.module === "stellenwert") return checkPlace(task, input);
   if (task.module === "geld") return checkGeld(task, input);
-  if (task.module === "mal" || task.module === "zeit" || task.module === "sprung") return checkScalar(task, input);
+  if (task.module === "zeit") return checkZeit(task, input);
+  if (task.module === "mal" || task.module === "sprung") return checkScalar(task, input);
   if (task.module === "laenge") {
     if (task.type === "pick") return input.choice === task.answer;
     return checkScalar(task, input);
@@ -142,6 +149,14 @@ export function checkTask(task, input) {
     return input.choice === task.answer;
   }
   return false;
+}
+
+function checkZeit(task, input) {
+  if (isDigitalZeit(task)) {
+    if (input.choice != null && input.choice !== "") return input.choice === task.answer || digitalMatches(task, input.choice);
+    return digitalMatches(task, input.value);
+  }
+  return checkScalar(task, input);
 }
 
 function checkScalar(task, input) {
@@ -236,6 +251,11 @@ function hintMal(task, depth) {
 }
 
 function hintZeit(task, depth) {
+  if (isDigitalZeit(task)) {
+    if (depth >= 2) return `Die digitale Zeit ist ${task.answer}.`;
+    if (task.showMinute === 30) return "Der lange Zeiger auf der 6 heisst 30 Minuten. Der kurze Zeiger steht zwischen zwei Zahlen.";
+    return "Der lange Zeiger auf der 12 heisst volle Stunde. Dann kommen nach dem Doppelpunkt zwei Nullen.";
+  }
   if (task.type === "pair") {
     if (depth >= 2) return `${task.answerA} Uhr und ${task.answerB} Minuten.`;
     return "Der lange Zeiger auf der 6 heisst 30 Minuten. Der kurze Zeiger zeigt die Stunde.";
