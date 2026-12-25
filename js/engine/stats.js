@@ -1,6 +1,6 @@
 /** Pure totals over the on-device answer log. */
 
-import { MODULES, SKILLS, TRACK } from "./skills.js";
+import { MODULES, SKILLS, TRACK } from "./skills.js?v=15";
 
 const STAGE_IDS = TRACK.map((stop) => stop.id);
 const ANSWER_MODES = new Set(["train", "race", "berg", "tour"]);

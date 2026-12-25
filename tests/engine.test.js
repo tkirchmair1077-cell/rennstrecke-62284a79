@@ -543,7 +543,9 @@ test("no eszett and no personal names in the app source", () => {
 
 test("service worker lists real files and the new cache", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /rennstrecke-v14/);
+  assert.match(sw, /rennstrecke-v15/);
+  assert.match(sw, /cache: "reload"/);
+  assert.match(sw, /cache: "no-cache"/);
   assert.match(sw, /nunito-800\.woff2/);
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /clients\.claim/);
@@ -555,23 +557,25 @@ test("service worker lists real files and the new cache", () => {
   assert.match(app, /reg\.update\(\)/);
   assert.match(app, /visibilitychange/);
   assert.match(app, /rennstrecke-sw-reload/);
+  assert.match(app, /updateViaCache: "none"/);
+  assert.match(app, /Version \$\{APP_VERSION\}|loadNewVersion/);
   const storage = fs.readFileSync(path.join(root, "js/storage.js"), "utf8");
   assert.match(storage, /rennstrecke-progress-v1/);
   const body = sw.slice(sw.indexOf("const ASSETS"), sw.indexOf("];"));
   const rels = [...body.matchAll(/"(\.\/[^"]*)"/g)].map((m) => m[1]);
   assert.ok(rels.includes("./"));
   assert.ok(rels.includes("./index.html"));
-  assert.ok(rels.includes("./js/engine/mal.js"));
-  assert.ok(rels.includes("./js/engine/zeit.js"));
+  assert.ok(rels.includes("./js/engine/mal.js?v=15"));
+  assert.ok(rels.includes("./js/engine/zeit.js?v=15"));
   for (const rel of rels) {
     if (rel === "./") continue;
-    const file = path.join(root, rel.slice(2));
+    const file = path.join(root, rel.slice(2).split("?")[0]);
     assert.equal(fs.existsSync(file), true, rel);
   }
   const shipped = walk(root).filter((file) => /\/js\/.+\.js$/.test(file) || file.endsWith(`${path.sep}css${path.sep}app.css`));
   for (const file of shipped) {
     const rel = `./${path.relative(root, file).split(path.sep).join("/")}`;
-    assert.ok(rels.includes(rel), rel);
+    assert.ok(rels.includes(rel) || rels.includes(`${rel}?v=15`), rel);
   }
 });
 

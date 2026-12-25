@@ -1,8 +1,8 @@
-import { el } from "./dom.js";
-import { pieceButton, staticPiece, rodsFigure, numberPad, itemGraphic, moneyText, clockSvg, groupsFigure } from "./draw.js";
-import { canFill } from "../engine/mauern.js";
-import { formatMoney } from "../engine/geld.js";
-import { formatDecimalFrancs } from "../engine/ladder.js";
+import { el } from "./dom.js?v=15";
+import { pieceButton, staticPiece, rodsFigure, numberPad, itemGraphic, moneyText, clockSvg, groupsFigure } from "./draw.js?v=15";
+import { canFill } from "../engine/mauern.js?v=15";
+import { formatMoney } from "../engine/geld.js?v=15";
+import { formatDecimalFrancs } from "../engine/ladder.js?v=15";
 
 const PRAISE = ["Stimmt!", "Genau!", "Super!", "Klasse!"];
 

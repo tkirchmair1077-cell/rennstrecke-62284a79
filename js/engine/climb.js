@@ -1,11 +1,11 @@
 /** Bergetappe and Le Tour: generation and strict placement rules. */
 
-import { generateTask } from "./tasks.js";
-import { generateLadderTask, ladderMax } from "./ladder.js";
-import { SKILLS, TRACK, stationById, skillsForModule } from "./skills.js";
-import { rappenUnlocked } from "./progress.js";
-import { createSeen, rememberTask, taskSignature } from "./signature.js";
-import { ensureZeitDigital } from "./zeit.js";
+import { generateTask } from "./tasks.js?v=15";
+import { generateLadderTask, ladderMax } from "./ladder.js?v=15";
+import { SKILLS, TRACK, stationById, skillsForModule } from "./skills.js?v=15";
+import { rappenUnlocked } from "./progress.js?v=15";
+import { createSeen, rememberTask, taskSignature } from "./signature.js?v=15";
+import { ensureZeitDigital } from "./zeit.js?v=15";
 
 export const BERG_COUNT = 15;
 export const TOUR_COUNT = 25;
