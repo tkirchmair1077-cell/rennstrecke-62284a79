@@ -18,7 +18,8 @@ import {
 import { bergJerseyCount, hasBergJersey } from "../engine/climb.js";
 import { ladderInfo, ladderMax } from "../engine/ladder.js";
 import { summarize, byStageLevel, dailySeries, recentWrong, stageAccuracy, accuracyTone, formatStageAccuracy } from "../engine/stats.js";
-import { formatMinutes, formatAccuracy, formatWhen, medalLabel, jerseyLabel, rainbowLabel, bergLabel, tourPlaceLabel, helmetLabel } from "../engine/format.js";
+import { previewStageRounds, roundKindLabel, roundsForStage, unassignedStageNotes } from "../engine/rounds.js";
+import { formatMinutes, formatAccuracy, formatWhen, formatRoundWhen, medalLabel, jerseyLabel, rainbowLabel, bergLabel, tourPlaceLabel, helmetLabel } from "../engine/format.js";
 
 function courseMark(progress) {
   const ratios = TRACK.map((stop) => {
@@ -338,7 +339,7 @@ export function renderParent(state, actions) {
     el(
       "main",
       { class: "screen" },
-      tab === "stats" ? statsPane(progress) : overviewPane(state, actions, progress),
+      tab === "stats" ? statsPane(progress, state, actions) : overviewPane(state, actions, progress),
     ),
   );
 }
@@ -399,7 +400,7 @@ function overviewPane(state, actions, progress) {
   );
 }
 
-function statsPane(progress) {
+function statsPane(progress, state, actions) {
   const answers = progress.answerLog || [];
   const totals = summarize(answers);
   const levels = byStageLevel(answers);
@@ -416,7 +417,8 @@ function statsPane(progress) {
       periodCard("Gesamt", totals.all),
     ),
     el("h2", {}, "Nach Strecke"),
-    ...TRACK.map((stop) => stageAccCard(stop, stageAccuracy(progress)[stop.id])),
+    el("p", { class: "sub" }, "Jede Karte zeigt die letzten Trainings und Rennen dieser Strecke. Gemischte Runden zählen nur mit den Aufgaben dieser Strecke. Bergetappen stehen extra."),
+    ...TRACK.map((stop) => stageAccCard(stop, stageAccuracy(progress)[stop.id], progress, state, actions)),
     el("h2", {}, "Nach Stufe"),
     levels.length
       ? el("div", {}, ...levels.map((row) => stageStat(row, true)))
@@ -523,7 +525,7 @@ function accBar(label, cell) {
   );
 }
 
-function stageAccCard(stop, acc) {
+function stageAccCard(stop, acc, progress, state, actions) {
   const train = acc?.train || { correct: 0, total: 0 };
   const race = acc?.race || { correct: 0, total: 0 };
   const total = train.total + race.total;
@@ -535,6 +537,67 @@ function stageAccCard(stop, acc) {
     stageAccRow(acc),
     accBar("Training", train),
     accBar("Rennen", race),
+    stageRoundList(stop, progress, state, actions),
+  );
+}
+
+function roundRest(round) {
+  const pct = formatStageAccuracy(round.correct, round.total);
+  const unfinished = round.finished === false ? " · nicht beendet" : "";
+  return `${formatRoundWhen(round.at)} · ${round.correct} von ${round.total} richtig · ${pct}${unfinished}`;
+}
+
+function stageRoundList(stop, progress, state, actions) {
+  const rounds = roundsForStage(progress, stop.id);
+  const notes = unassignedStageNotes(progress, stop.id);
+  const expanded = Boolean(state?.stageRoundsOpen?.[stop.id]);
+  const preview = previewStageRounds(rounds, expanded);
+  return el(
+    "div",
+    { class: "round-block", "data-stage-rounds": stop.id },
+    el("h4", {}, "Letzte Runden"),
+    rounds.length
+      ? el(
+        "ol",
+        { class: "round-list" },
+        ...preview.shown.map((round) => el(
+          "li",
+          {
+            class: `round-item mode-${round.mode}${round.finished === false ? " unfinished" : ""}`,
+            "data-round-mode": round.mode,
+            "data-round-finished": round.finished === false ? "0" : "1",
+          },
+          el("span", { class: `round-kind kind-${round.mode}` }, roundKindLabel(round)),
+          el("span", { class: "round-copy" }, roundRest(round)),
+        )),
+      )
+      : el("p", { class: "sub round-empty" }, "Noch keine Trainings- oder Rennrunden auf dieser Strecke."),
+    preview.older
+      ? el(
+        "button",
+        {
+          type: "button",
+          class: "btn secondary slim",
+          "data-action": "more-rounds",
+          "data-stage-more": stop.id,
+          onClick: () => actions.toggleStageRounds(stop.id),
+        },
+        expanded ? "Weniger Runden zeigen" : `Ältere Runden zeigen (${preview.older})`,
+      )
+      : (expanded && rounds.length
+        ? el(
+          "button",
+          {
+            type: "button",
+            class: "btn secondary slim",
+            "data-action": "more-rounds",
+            "data-stage-more": stop.id,
+            onClick: () => actions.toggleStageRounds(stop.id),
+          },
+          "Weniger Runden zeigen",
+        )
+        : null),
+    ...notes.map((text) => el("p", { class: "sub round-note" }, text)),
   );
 }
 

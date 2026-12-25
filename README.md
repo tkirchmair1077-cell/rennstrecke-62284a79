@@ -16,7 +16,7 @@ Dann die Seite im Browser öffnen. Auf dem iPad: Teilen, dann «Zum Home-Bildsch
 
 ## Elternansicht
 
-Das Zahnrad lange drücken und `12 + 7` rechnen. Dort siehst du Genauigkeit pro Übung, Schwachstellen, Rennen und Zeit, kannst einen Schwerpunkt setzen und den Fortschritt sichern. Auf den Strecken stehen Training und Rennen in Prozent: über 85 % grün, 70 % bis 85 % gelb, unter 70 % rot. Bergetappen zählen zum Rennen. Alte Spielstände ohne diese Prozentwerte werden aus den bisherigen Antworten, Übungszählern, Rennen, Bergetappen und Le-Tour-Runden ergänzt. Jede Strecke hat Stufen. Stufe 1 ist der bisherige Inhalt. Die nächste Stufe geht auf, wenn 7 der letzten 8 Aufgaben stimmen. In der Elternansicht lässt sich die Stufe auch von Hand setzen.
+Das Zahnrad lange drücken und `12 + 7` rechnen. Dort siehst du Genauigkeit pro Übung, Schwachstellen, Rennen und Zeit, kannst einen Schwerpunkt setzen und den Fortschritt sichern. Auf den Strecken stehen Training und Rennen in Prozent: über 85 % grün, 70 % bis 85 % gelb, unter 70 % rot. Bergetappen zählen zum Rennen. Alte Spielstände ohne diese Prozentwerte werden aus den bisherigen Antworten, Übungszählern, Rennen, Bergetappen und Le-Tour-Runden ergänzt. In der Auswertung zeigt jede Strecke die letzten Trainings und Rennen mit Datum, Anzahl und Prozent. Gemischte Runden zählen nur mit den Aufgaben dieser Strecke. Bergetappen sind extra beschriftet. Jede Strecke hat Stufen. Stufe 1 ist der bisherige Inhalt. Die nächste Stufe geht auf, wenn 7 der letzten 8 Aufgaben stimmen. In der Elternansicht lässt sich die Stufe auch von Hand setzen.
 
 ## Tests
 

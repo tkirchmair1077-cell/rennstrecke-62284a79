@@ -3,6 +3,7 @@
 import { SKILLS, skillsForModule, MODULES, MODULE_IDS, TRACK } from "./skills.js";
 import { ladderMax } from "./ladder.js";
 import { emptyStageAcc, mergeStageAcc, noteStageAcc, reconstructStageAcc, stageOfAnswer } from "./stats.js";
+import { sanitizeRoundLog } from "./rounds.js";
 
 const STAGE_IDS = TRACK.map((stop) => stop.id);
 const SESSION_MODES = new Set(["race", "berg", "tour"]);
@@ -46,6 +47,7 @@ export function freshProgress(now = Date.now()) {
     leTourRuns: [],
     stageAcc: emptyStageAcc(),
     stageAccRev: 2,
+    roundLog: [],
     createdAt: now,
   };
 }
@@ -156,6 +158,7 @@ export function sanitizeProgress(raw) {
   }
   base.stageAcc = mergeStageAcc(raw.stageAcc, reconstructStageAcc(base));
   base.stageAccRev = 2;
+  base.roundLog = sanitizeRoundLog(raw.roundLog);
   return base;
 }
 
@@ -277,6 +280,8 @@ function sanitizeAnswers(raw) {
     };
     if (row?.mode === "train" || row?.mode === "race" || row?.mode === "berg" || row?.mode === "tour") next.mode = row.mode;
     if (row?.stage === "tour" || STAGE_IDS.includes(row?.stage)) next.stage = row.stage;
+    const roundId = String(row?.round ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
+    if (roundId) next.round = roundId;
     return next;
   });
 }
@@ -613,6 +618,8 @@ export function noteAnswer(progress, skillId, correct, ms, meta) {
     mode,
     stage,
   });
+  const roundId = String(meta?.round ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
+  if (roundId) progress.answerLog[progress.answerLog.length - 1].round = roundId;
   noteStageAcc(progress, stage, mode, correct);
   if (ladder > 1) {
     const state = ensureSkill(progress, skillId);

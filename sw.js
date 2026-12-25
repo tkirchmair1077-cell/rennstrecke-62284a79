@@ -1,4 +1,4 @@
-const CACHE = "rennstrecke-v13";
+const CACHE = "rennstrecke-v14";
 const NETWORK_MS = 3000;
 
 const ASSETS = [
@@ -34,6 +34,7 @@ const ASSETS = [
   "./js/engine/lesen.js",
   "./js/engine/laenge.js",
   "./js/engine/stats.js",
+  "./js/engine/rounds.js",
   "./js/engine/climb.js",
   "./js/ui/dom.js",
   "./js/ui/draw.js",
