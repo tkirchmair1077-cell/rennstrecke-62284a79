@@ -3,6 +3,7 @@
 import { SKILLS, skillsForModule, MODULES, MODULE_IDS, TRACK } from "./skills.js";
 import { ladderMax } from "./ladder.js";
 import { emptyStageAcc, mergeStageAcc, noteStageAcc, reconstructStageAcc, stageOfAnswer } from "./stats.js";
+import { sanitizeRoundLog } from "./rounds.js";
 
 const STAGE_IDS = TRACK.map((stop) => stop.id);
 const SESSION_MODES = new Set(["race", "berg", "tour"]);
@@ -46,6 +47,7 @@ export function freshProgress(now = Date.now()) {
     leTourRuns: [],
     stageAcc: emptyStageAcc(),
     stageAccRev: 2,
+    roundLog: [],
     createdAt: now,
   };
 }
@@ -156,6 +158,7 @@ export function sanitizeProgress(raw) {
   }
   base.stageAcc = mergeStageAcc(raw.stageAcc, reconstructStageAcc(base));
   base.stageAccRev = 2;
+  base.roundLog = sanitizeRoundLog(raw.roundLog);
   return base;
 }
 
@@ -277,6 +280,8 @@ function sanitizeAnswers(raw) {
     };
     if (row?.mode === "train" || row?.mode === "race" || row?.mode === "berg" || row?.mode === "tour") next.mode = row.mode;
     if (row?.stage === "tour" || STAGE_IDS.includes(row?.stage)) next.stage = row.stage;
+    const roundId = String(row?.round ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
+    if (roundId) next.round = roundId;
     return next;
   });
 }
@@ -498,6 +503,13 @@ export function planSkills(progress, rng, opts = {}) {
     const subs = inModule.length ? inModule : Object.keys(SKILLS).filter((id) => SKILLS[id].op === "sub" && !SKILLS[id].rappen);
     ensureFromTail(picked, rng, 0, (id) => SKILLS[id].op === "sub", subs, 1);
   }
+  if (moduleId === "zeit") {
+    const digital = pool.filter((id) => id === "clock-digital");
+    const classic = pool.filter((id) => id !== "clock-digital");
+    const minDigital = count >= 10 ? 3 : 2;
+    if (digital.length) ensureFromTail(picked, rng, 0, (id) => id === "clock-digital", digital, minDigital);
+    if (classic.length) ensureFromTail(picked, rng, 0, (id) => id !== "clock-digital", classic, Math.max(2, count - minDigital - 1));
+  }
   if (!moduleId) {
     const walls = pool.filter((id) => SKILLS[id].module === "mauern");
     if (walls.length && !picked.some((id) => SKILLS[id].module === "mauern")) {
@@ -613,6 +625,8 @@ export function noteAnswer(progress, skillId, correct, ms, meta) {
     mode,
     stage,
   });
+  const roundId = String(meta?.round ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
+  if (roundId) progress.answerLog[progress.answerLog.length - 1].round = roundId;
   noteStageAcc(progress, stage, mode, correct);
   if (ladder > 1) {
     const state = ensureSkill(progress, skillId);

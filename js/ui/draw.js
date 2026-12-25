@@ -1,5 +1,6 @@
 import { el, svg, bindPiece } from "./dom.js";
 import { pieceById, formatMoney } from "../engine/geld.js";
+import { clockHandAngles } from "../engine/zeit.js";
 
 const HELMETS = { green: "#3f7d4e", blue: "#2c6f9b", orange: "#e07a2f", gold: "#e6b325", yellow: "#ffe14a" };
 const BANDS = ["var(--band-blue)", "var(--band-red)", "var(--band-black)", "var(--band-yellow)", "var(--band-green)"];
@@ -304,18 +305,31 @@ export function yellowKitSvg(width = 150) {
   );
 }
 
+export const CLOCK_LAYOUT = {
+  numberRadius: 34.5,
+  numberSize: 8,
+  hourLength: 17,
+  minuteLength: 25.2,
+  hourWidth: 5.4,
+  minuteWidth: 2.1,
+  tickMajorInner: 41.2,
+  tickMinorInner: 43.2,
+  tickOuter: 45.8,
+};
+
 export function clockSvg(hour, minute, size = 220) {
   const ticks = [];
-  for (let i = 0; i < 12; i++) {
-    if (i % 3 === 0) continue;
-    const ang = ((i * 30 - 90) * Math.PI) / 180;
+  for (let i = 0; i < 60; i++) {
+    const ang = ((i * 6 - 90) * Math.PI) / 180;
+    const major = i % 5 === 0;
+    const inner = major ? CLOCK_LAYOUT.tickMajorInner : CLOCK_LAYOUT.tickMinorInner;
     ticks.push(svg("line", {
-      x1: (50 + 38 * Math.cos(ang)).toFixed(1),
-      y1: (50 + 38 * Math.sin(ang)).toFixed(1),
-      x2: (50 + 44 * Math.cos(ang)).toFixed(1),
-      y2: (50 + 44 * Math.sin(ang)).toFixed(1),
+      x1: (50 + inner * Math.cos(ang)).toFixed(1),
+      y1: (50 + inner * Math.sin(ang)).toFixed(1),
+      x2: (50 + CLOCK_LAYOUT.tickOuter * Math.cos(ang)).toFixed(1),
+      y2: (50 + CLOCK_LAYOUT.tickOuter * Math.sin(ang)).toFixed(1),
       stroke: "var(--ink)",
-      "stroke-width": 1.6,
+      "stroke-width": major ? 1.8 : 1,
       "stroke-linecap": "round",
     }));
   }
@@ -331,17 +345,25 @@ export function clockSvg(hour, minute, size = 220) {
       "stroke-linecap": "round",
     });
   };
-  const minuteAngle = minute * 6;
-  const hourAngle = (hour % 12) * 30 + minute * 0.5;
+  const angles = clockHandAngles(hour, minute);
   const num = (x, y, text) => svg("text", {
     x,
     y,
     "text-anchor": "middle",
     "dominant-baseline": "central",
-    "font-size": 11,
+    "font-size": CLOCK_LAYOUT.numberSize,
     "font-weight": 800,
     fill: "var(--ink)",
   }, text);
+  const numbers = [];
+  for (let n = 1; n <= 12; n++) {
+    const ang = ((n * 30 - 90) * Math.PI) / 180;
+    numbers.push(num(
+      (50 + CLOCK_LAYOUT.numberRadius * Math.cos(ang)).toFixed(1),
+      (50 + CLOCK_LAYOUT.numberRadius * Math.sin(ang)).toFixed(1),
+      String(n),
+    ));
+  }
   return svg(
     "svg",
     {
@@ -350,16 +372,13 @@ export function clockSvg(hour, minute, size = 220) {
       height: size,
       class: "clock",
       role: "img",
-      "aria-label": minute === 0 ? `${hour} Uhr` : `${hour} Uhr ${minute}`,
+      "aria-label": "Analoge Uhr",
     },
     svg("circle", { cx: 50, cy: 50, r: 47, fill: "var(--card)", stroke: "var(--ink)", "stroke-width": 3 }),
     ...ticks,
-    num(50, 30, "12"),
-    num(70, 50, "3"),
-    num(50, 70, "6"),
-    num(30, 50, "9"),
-    hand(20, hourAngle, 4),
-    hand(28, minuteAngle, 2.5),
+    ...numbers,
+    hand(CLOCK_LAYOUT.hourLength, angles.hour, CLOCK_LAYOUT.hourWidth),
+    hand(CLOCK_LAYOUT.minuteLength, angles.minute, CLOCK_LAYOUT.minuteWidth),
     svg("circle", { cx: 50, cy: 50, r: 2.4, fill: "var(--ink)" }),
   );
 }

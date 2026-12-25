@@ -21,6 +21,16 @@ export function formatWhen(ts) {
   }
 }
 
+export function formatRoundWhen(ts) {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const hour = String(d.getHours()).padStart(2, "0");
+  const minute = String(d.getMinutes()).padStart(2, "0");
+  return `${day}.${month}., ${hour}:${minute}`;
+}
+
 export function medalLabel(medal) {
   if (medal === "gold") return "Gold";
   if (medal === "silver") return "Silber";

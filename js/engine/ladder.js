@@ -43,9 +43,9 @@ export const LADDERS = {
     { level: 3, name: "Reihen", blurb: "Die Reihen 2, 5 und 10, auch mit einer fehlenden Zahl." },
   ],
   zeit: [
-    { level: 1, name: "Volle Stunden", blurb: "Der lange Zeiger auf der 12. Schreibe die Stunde." },
-    { level: 2, name: "Eine Stunde später", blurb: "Volle Stunde, dann eine Stunde weiter. Nach 12 kommt 1." },
-    { level: 3, name: "Halbe Stunden", blurb: "Der lange Zeiger auf der 6. Stunde und 30 Minuten." },
+    { level: 1, name: "Volle Stunden", blurb: "Der lange Zeiger auf der 12. Schreibe die Stunde oder die digitale Zeit." },
+    { level: 2, name: "Eine Stunde später", blurb: "Volle Stunde, dann eine Stunde weiter. Nach 12 kommt 1. Auch die digitale Zeit." },
+    { level: 3, name: "Halbe Stunden", blurb: "Der lange Zeiger auf der 6. Stunde und 30 Minuten, auch als digitale Zeit." },
   ],
   sprung: [
     { level: 1, name: "Zehn", blurb: "Ein Sprung um 10, vor oder zurück." },

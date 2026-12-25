@@ -5,6 +5,7 @@ import { generateLadderTask, ladderMax } from "./ladder.js";
 import { SKILLS, TRACK, stationById, skillsForModule } from "./skills.js";
 import { rappenUnlocked } from "./progress.js";
 import { createSeen, rememberTask, taskSignature } from "./signature.js";
+import { ensureZeitDigital } from "./zeit.js";
 
 export const BERG_COUNT = 15;
 export const TOUR_COUNT = 25;
@@ -188,6 +189,7 @@ export function generateBergetappe(progress, stageId, rng, opts = {}) {
     seen.delete(previous);
     tasks[BERG_COUNT - 1] = realizeUniqueClimb(progress, stop, rng, step, { preferSub: true, usedLesen }, seen);
   }
+  if (stop.module === "zeit") ensureZeitDigital(tasks, rng, 4);
   return tasks;
 }
 
@@ -235,6 +237,7 @@ export function generateLeTour(progress, rng, opts = {}) {
     seen.delete(previous);
     tasks[tasks.length - 1] = realizeUniqueClimb(progress, minus, rng, step, { preferSub: true, tourBand: "hard", usedLesen }, seen);
   }
+  if (tasks.some((task) => task.module === "zeit")) ensureZeitDigital(tasks, rng, 1);
   return tasks;
 }
 

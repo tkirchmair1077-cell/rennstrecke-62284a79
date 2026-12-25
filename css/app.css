@@ -872,7 +872,7 @@ h3 { margin: 0; font-size: 1.05rem; }
   margin: 4px 0 12px;
 }
 
-.clock { max-width: min(240px, 46vw); height: auto; }
+.clock { max-width: min(260px, 72vw); height: auto; }
 
 .groups {
   display: flex;
@@ -1083,6 +1083,32 @@ h1, h2, h3, .brand, .hello, .station-title, .btn, .key, .finish-banner, .award-t
 .tone-red { background: #d64545; color: #fff; }
 .tone-neutral { background: #e6edf7; color: #5c6b80; }
 .acc-bar-row { margin-top: 8px; }
+.round-block { margin-top: 12px; }
+.round-block h4 { margin: 0 0 6px; font-size: 1rem; }
+.round-list { list-style: none; padding: 0; margin: 0; }
+.round-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  padding: 8px 0;
+  border-top: 2px solid #e6edf7;
+}
+.round-kind {
+  flex: none;
+  font-weight: 800;
+  font-size: 0.82rem;
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #eef2ff;
+}
+.round-kind.kind-race { background: #ffe8e1; }
+.round-kind.kind-berg { background: #fff; }
+.round-copy { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.round-item.unfinished .round-copy { font-weight: 700; }
+.round-empty, .round-note { margin: 6px 0 0; }
+.round-block .btn { margin-top: 8px; }
 .bar.tone-green, .bar.tone-yellow, .bar.tone-red, .bar.tone-neutral { background: #e6edf7; }
 .bar-ok.tone-green { background: #1ea86a; }
 .bar-ok.tone-yellow { background: #e0b000; }

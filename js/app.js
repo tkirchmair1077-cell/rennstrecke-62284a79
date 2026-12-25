@@ -16,6 +16,8 @@ import {
 import { generateRace, generateSession, checkTask, checkWallBrick, hintFor, canFill, emptyCells } from "./engine/tasks.js";
 import { createSeen, loadRecentSignatures, pushRecentSignatures, taskSignature } from "./engine/signature.js";
 import { generateBergetappe, generateLeTour, noteBerg, noteTour } from "./engine/climb.js";
+import { bumpStageTally, newRoundId, noteRound, plannedCount } from "./engine/rounds.js";
+import { stageOfAnswer } from "./engine/stats.js";
 import { loadProgress, saveProgress, downloadBackup, readBackupText } from "./storage.js";
 import { chime, setMuted } from "./audio.js";
 import { renderHome, renderStage, renderSettings, renderGate, renderParent, renderFinish } from "./ui/screens.js";
@@ -32,6 +34,7 @@ const state = {
   gateMessage: "",
   parentMessage: "",
   resetArmed: false,
+  stageRoundsOpen: {},
 };
 
 let hold = null;
@@ -71,6 +74,7 @@ const actions = {
   nudgeLadder,
   autoLadder,
   showParentTab,
+  toggleStageRounds,
 };
 
 function draw() {
@@ -252,6 +256,8 @@ function begin(mode, moduleId, title, tasks, stageId, memory = null) {
     mode,
     module: moduleId,
     stage: stageId || moduleId,
+    roundId: newRoundId(),
+    byStage: {},
     title,
     tasks,
     seen: memory?.seen || createSeen(tasks.map(taskSignature)),
@@ -582,7 +588,12 @@ function commitCurrent() {
     expected: shape.expected,
     mode: session.mode,
     stage: session.mode === "tour" ? "tour" : session.stage,
+    round: session.roundId,
   });
+  const stage = session.mode === "tour"
+    ? "tour"
+    : stageOfAnswer({ stage: session.stage, skill: task.skill, module: task.module });
+  bumpStageTally(session.byStage, stage, Boolean(session.pendingOk));
   if (session.pendingOk) session.correct += 1;
   session.cheer = result.levelChange > 0 ? "Geschafft! Du kannst das schon sicherer." : "";
   save();
@@ -606,6 +617,25 @@ function maybeExtendOrFinish() {
   finishSession();
 }
 
+function recordRound(session, answered, finished) {
+  const planned = session.mode === "train"
+    ? Math.max(session.tasks.length, answered)
+    : plannedCount(session.mode, session.tasks.length);
+  noteRound(state.progress, {
+    id: session.roundId,
+    startedAt: session.startedAt,
+    at: Date.now(),
+    mode: session.mode,
+    module: session.module,
+    stage: session.stage,
+    planned,
+    answered,
+    correct: session.correct,
+    finished,
+    byStage: session.byStage,
+  });
+}
+
 function finishSession() {
   const session = state.session;
   const total = session.tasks.length;
@@ -616,6 +646,7 @@ function finishSession() {
     correct: session.correct,
     total,
   });
+  recordRound(session, total, true);
   let podium = null;
   let berg = null;
   let tour = null;
@@ -677,6 +708,7 @@ function stopRound() {
       correct: session.correct,
       total: done,
     });
+    recordRound(session, done, false);
     pushRecentSignatures(session.tasks.slice(0, done).map(taskSignature));
     save();
   }
@@ -844,6 +876,12 @@ function togglePin(id) {
 
 function showParentTab(tab) {
   state.parentTab = tab === "stats" ? "stats" : "overview";
+  draw();
+}
+
+function toggleStageRounds(stageId) {
+  state.stageRoundsOpen = state.stageRoundsOpen || {};
+  state.stageRoundsOpen[stageId] = !state.stageRoundsOpen[stageId];
   draw();
 }
 

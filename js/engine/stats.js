@@ -222,7 +222,7 @@ function runForAnswer(runs, answer, windowMs) {
   );
 }
 
-function inferMode(progress, answer) {
+export function inferMode(progress, answer) {
   if (ANSWER_MODES.has(answer?.mode)) return answer.mode;
   const session = sessionForAnswer(progress.sessions, answer);
   if (session && ANSWER_MODES.has(session.mode)) {
