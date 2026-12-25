@@ -14,6 +14,7 @@ import {
   validZeit,
 } from "../js/engine/zeit.js";
 import { taskSignature, createSeen } from "../js/engine/signature.js";
+import { CLOCK_LAYOUT } from "../js/ui/draw.js";
 
 function levels() {
   return [1, 2, 3];
@@ -150,4 +151,26 @@ test("hints and old saves stay readable after the digital Uhr tasks", () => {
   assert.equal(old.ladderReached.zeit, 2);
   const mixed = generateSession(freshProgress(), makeRng("mix-uhr"), { count: 8 });
   assert.equal(mixed.length, 8);
+});
+
+test("clock hand ends stay inside the number ring", () => {
+  const minuteEnd = CLOCK_LAYOUT.minuteLength + CLOCK_LAYOUT.minuteWidth / 2;
+  const hourEnd = CLOCK_LAYOUT.hourLength + CLOCK_LAYOUT.hourWidth / 2;
+  const numberInner = CLOCK_LAYOUT.numberRadius - CLOCK_LAYOUT.numberSize / 2;
+  assert.ok(minuteEnd < numberInner, `minute end ${minuteEnd} reaches numbers at ${numberInner}`);
+  assert.ok(hourEnd < numberInner, `hour end ${hourEnd} reaches numbers at ${numberInner}`);
+  assert.ok(CLOCK_LAYOUT.minuteLength > CLOCK_LAYOUT.hourLength);
+  assert.ok(CLOCK_LAYOUT.minuteWidth < CLOCK_LAYOUT.hourWidth);
+  assert.ok(CLOCK_LAYOUT.numberRadius + CLOCK_LAYOUT.numberSize / 2 < CLOCK_LAYOUT.tickMajorInner);
+  for (let hour = 1; hour <= 12; hour++) {
+    for (const minute of [0, 30]) {
+      const angles = clockHandAngles(hour, minute);
+      const tip = (length, angle) => {
+        const rad = ((angle - 90) * Math.PI) / 180;
+        return Math.hypot(length * Math.cos(rad), length * Math.sin(rad));
+      };
+      assert.ok(tip(minuteEnd, angles.minute) < numberInner);
+      assert.ok(tip(hourEnd, angles.hour) < numberInner);
+    }
+  }
 });

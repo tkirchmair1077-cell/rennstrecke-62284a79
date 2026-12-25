@@ -305,17 +305,29 @@ export function yellowKitSvg(width = 150) {
   );
 }
 
+export const CLOCK_LAYOUT = {
+  numberRadius: 34.5,
+  numberSize: 8,
+  hourLength: 17,
+  minuteLength: 25.2,
+  hourWidth: 5.4,
+  minuteWidth: 2.1,
+  tickMajorInner: 41.2,
+  tickMinorInner: 43.2,
+  tickOuter: 45.8,
+};
+
 export function clockSvg(hour, minute, size = 220) {
   const ticks = [];
   for (let i = 0; i < 60; i++) {
     const ang = ((i * 6 - 90) * Math.PI) / 180;
     const major = i % 5 === 0;
-    const inner = major ? 40 : 42.6;
+    const inner = major ? CLOCK_LAYOUT.tickMajorInner : CLOCK_LAYOUT.tickMinorInner;
     ticks.push(svg("line", {
       x1: (50 + inner * Math.cos(ang)).toFixed(1),
       y1: (50 + inner * Math.sin(ang)).toFixed(1),
-      x2: (50 + 45.6 * Math.cos(ang)).toFixed(1),
-      y2: (50 + 45.6 * Math.sin(ang)).toFixed(1),
+      x2: (50 + CLOCK_LAYOUT.tickOuter * Math.cos(ang)).toFixed(1),
+      y2: (50 + CLOCK_LAYOUT.tickOuter * Math.sin(ang)).toFixed(1),
       stroke: "var(--ink)",
       "stroke-width": major ? 1.8 : 1,
       "stroke-linecap": "round",
@@ -339,7 +351,7 @@ export function clockSvg(hour, minute, size = 220) {
     y,
     "text-anchor": "middle",
     "dominant-baseline": "central",
-    "font-size": 8.5,
+    "font-size": CLOCK_LAYOUT.numberSize,
     "font-weight": 800,
     fill: "var(--ink)",
   }, text);
@@ -347,8 +359,8 @@ export function clockSvg(hour, minute, size = 220) {
   for (let n = 1; n <= 12; n++) {
     const ang = ((n * 30 - 90) * Math.PI) / 180;
     numbers.push(num(
-      (50 + 32 * Math.cos(ang)).toFixed(1),
-      (50 + 32 * Math.sin(ang)).toFixed(1),
+      (50 + CLOCK_LAYOUT.numberRadius * Math.cos(ang)).toFixed(1),
+      (50 + CLOCK_LAYOUT.numberRadius * Math.sin(ang)).toFixed(1),
       String(n),
     ));
   }
@@ -365,8 +377,8 @@ export function clockSvg(hour, minute, size = 220) {
     svg("circle", { cx: 50, cy: 50, r: 47, fill: "var(--card)", stroke: "var(--ink)", "stroke-width": 3 }),
     ...ticks,
     ...numbers,
-    hand(20, angles.hour, 5.2),
-    hand(33, angles.minute, 2.2),
+    hand(CLOCK_LAYOUT.hourLength, angles.hour, CLOCK_LAYOUT.hourWidth),
+    hand(CLOCK_LAYOUT.minuteLength, angles.minute, CLOCK_LAYOUT.minuteWidth),
     svg("circle", { cx: 50, cy: 50, r: 2.4, fill: "var(--ink)" }),
   );
 }
