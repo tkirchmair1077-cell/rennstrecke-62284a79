@@ -1,22 +1,22 @@
 /** Task facade: generate, check, hint. */
 
-import { generateRechnen, hintRechnen, validArith } from "./rechnen.js";
-import { generateWall, checkBrick, hintWall, canFill, emptyCells } from "./mauern.js";
-import { generateStellenwert, checkBuild } from "./stellenwert.js";
-import { checkGeld } from "./geld.js";
-import { generateGeld } from "./geld.js";
-import { generateMal } from "./mal.js";
-import { generateZeit, ensureZeitDigital, digitalMatches, isDigitalZeit } from "./zeit.js";
-import { generateSprung } from "./sprung.js";
-import { generateFehler } from "./fehler.js";
-import { generateLesen } from "./lesen.js";
-import { generateLaenge } from "./laenge.js";
-import { levelOf, planSkills, activeLadder, weakestLevel } from "./progress.js";
-import { SKILLS } from "./skills.js";
-import { generateLadderTask } from "./ladder.js";
-import { createSeen, rememberTask, taskSignature } from "./signature.js";
-import { skillsForModule } from "./skills.js";
-import { rappenUnlocked } from "./progress.js";
+import { generateRechnen, hintRechnen, validArith } from "./rechnen.js?v=15";
+import { generateWall, checkBrick, hintWall, canFill, emptyCells } from "./mauern.js?v=15";
+import { generateStellenwert, checkBuild } from "./stellenwert.js?v=15";
+import { checkGeld } from "./geld.js?v=15";
+import { generateGeld } from "./geld.js?v=15";
+import { generateMal } from "./mal.js?v=15";
+import { generateZeit, ensureZeitDigital, digitalMatches, isDigitalZeit } from "./zeit.js?v=15";
+import { generateSprung } from "./sprung.js?v=15";
+import { generateFehler } from "./fehler.js?v=15";
+import { generateLesen } from "./lesen.js?v=15";
+import { generateLaenge } from "./laenge.js?v=15";
+import { levelOf, planSkills, activeLadder, weakestLevel } from "./progress.js?v=15";
+import { SKILLS } from "./skills.js?v=15";
+import { generateLadderTask } from "./ladder.js?v=15";
+import { createSeen, rememberTask, taskSignature } from "./signature.js?v=15";
+import { skillsForModule } from "./skills.js?v=15";
+import { rappenUnlocked } from "./progress.js?v=15";
 
 let seq = 1;
 

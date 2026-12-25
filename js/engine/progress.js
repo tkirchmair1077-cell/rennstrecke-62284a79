@@ -1,9 +1,9 @@
 /** Progress model. Everything stays on the device; this module is pure. */
 
-import { SKILLS, skillsForModule, MODULES, MODULE_IDS, TRACK } from "./skills.js";
-import { ladderMax } from "./ladder.js";
-import { emptyStageAcc, mergeStageAcc, noteStageAcc, reconstructStageAcc, stageOfAnswer } from "./stats.js";
-import { sanitizeRoundLog } from "./rounds.js";
+import { SKILLS, skillsForModule, MODULES, MODULE_IDS, TRACK } from "./skills.js?v=15";
+import { ladderMax } from "./ladder.js?v=15";
+import { emptyStageAcc, mergeStageAcc, noteStageAcc, reconstructStageAcc, stageOfAnswer } from "./stats.js?v=15";
+import { sanitizeRoundLog } from "./rounds.js?v=15";
 
 const STAGE_IDS = TRACK.map((stop) => stop.id);
 const SESSION_MODES = new Set(["race", "berg", "tour"]);

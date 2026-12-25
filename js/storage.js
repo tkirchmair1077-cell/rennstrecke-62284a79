@@ -1,4 +1,4 @@
-import { freshProgress, sanitizeProgress } from "./engine/progress.js";
+import { freshProgress, sanitizeProgress } from "./engine/progress.js?v=15";
 
 const KEY = "rennstrecke-progress-v1";
 

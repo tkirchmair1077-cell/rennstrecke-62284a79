@@ -1,6 +1,6 @@
-import { el, svg } from "./dom.js";
-import { riderSvg, numberPad, letterPad, championJerseySvg, polkaJerseySvg, yellowKitSvg, trailIcon } from "./draw.js";
-import { MODULES, SKILLS, TRACK, moduleById, stationById } from "../engine/skills.js";
+import { el, svg } from "./dom.js?v=15";
+import { riderSvg, numberPad, letterPad, championJerseySvg, polkaJerseySvg, yellowKitSvg, trailIcon } from "./draw.js?v=15";
+import { MODULES, SKILLS, TRACK, moduleById, stationById } from "../engine/skills.js?v=15";
 import {
   displayName,
   helmetWorn,
@@ -14,12 +14,13 @@ import {
   activeLadder,
   levelStat,
   PARENT_ANSWER,
-} from "../engine/progress.js";
-import { bergJerseyCount, hasBergJersey } from "../engine/climb.js";
-import { ladderInfo, ladderMax } from "../engine/ladder.js";
-import { summarize, byStageLevel, dailySeries, recentWrong, stageAccuracy, accuracyTone, formatStageAccuracy } from "../engine/stats.js";
-import { previewStageRounds, roundKindLabel, roundsForStage, unassignedStageNotes } from "../engine/rounds.js";
-import { formatMinutes, formatAccuracy, formatWhen, formatRoundWhen, medalLabel, jerseyLabel, rainbowLabel, bergLabel, tourPlaceLabel, helmetLabel } from "../engine/format.js";
+} from "../engine/progress.js?v=15";
+import { bergJerseyCount, hasBergJersey } from "../engine/climb.js?v=15";
+import { ladderInfo, ladderMax } from "../engine/ladder.js?v=15";
+import { summarize, byStageLevel, dailySeries, recentWrong, stageAccuracy, accuracyTone, formatStageAccuracy } from "../engine/stats.js?v=15";
+import { previewStageRounds, roundKindLabel, roundsForStage, unassignedStageNotes } from "../engine/rounds.js?v=15";
+import { formatMinutes, formatAccuracy, formatWhen, formatRoundWhen, medalLabel, jerseyLabel, rainbowLabel, bergLabel, tourPlaceLabel, helmetLabel } from "../engine/format.js?v=15";
+import { APP_VERSION } from "../version.js?v=15";
 
 function courseMark(progress) {
   const ratios = TRACK.map((stop) => {
@@ -339,8 +340,19 @@ export function renderParent(state, actions) {
     el(
       "main",
       { class: "screen" },
+      versionBar(state, actions),
       tab === "stats" ? statsPane(progress, state, actions) : overviewPane(state, actions, progress),
     ),
+  );
+}
+
+function versionBar(state, actions) {
+  return el(
+    "div",
+    { class: "version-bar", "data-app-version": String(APP_VERSION) },
+    el("p", { class: "version-label" }, `Version ${APP_VERSION}`),
+    el("button", { type: "button", class: "btn secondary slim", "data-action": "load-version", onClick: actions.loadNewVersion }, "Neue Version laden"),
+    state.versionMessage ? el("p", { class: "sub", "aria-live": "polite" }, state.versionMessage) : null,
   );
 }
 

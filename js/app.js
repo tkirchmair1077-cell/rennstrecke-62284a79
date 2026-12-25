@@ -1,5 +1,5 @@
-import { makeRuntimeRng } from "./engine/rng.js";
-import { moduleById, stationById } from "./engine/skills.js";
+import { makeRuntimeRng } from "./engine/rng.js?v=15";
+import { moduleById, stationById } from "./engine/skills.js?v=15";
 import {
   ensureSkill,
   freshProgress,
@@ -12,16 +12,17 @@ import {
   activeLadder,
   setLadder,
   clearLadderPin,
-} from "./engine/progress.js";
-import { generateRace, generateSession, checkTask, checkWallBrick, hintFor, canFill, emptyCells } from "./engine/tasks.js";
-import { createSeen, loadRecentSignatures, pushRecentSignatures, taskSignature } from "./engine/signature.js";
-import { generateBergetappe, generateLeTour, noteBerg, noteTour } from "./engine/climb.js";
-import { bumpStageTally, newRoundId, noteRound, plannedCount } from "./engine/rounds.js";
-import { stageOfAnswer } from "./engine/stats.js";
-import { loadProgress, saveProgress, downloadBackup, readBackupText } from "./storage.js";
-import { chime, setMuted } from "./audio.js";
-import { renderHome, renderStage, renderSettings, renderGate, renderParent, renderFinish } from "./ui/screens.js";
-import { renderPlay, praise } from "./ui/play.js";
+} from "./engine/progress.js?v=15";
+import { generateRace, generateSession, checkTask, checkWallBrick, hintFor, canFill, emptyCells } from "./engine/tasks.js?v=15";
+import { createSeen, loadRecentSignatures, pushRecentSignatures, taskSignature } from "./engine/signature.js?v=15";
+import { generateBergetappe, generateLeTour, noteBerg, noteTour } from "./engine/climb.js?v=15";
+import { bumpStageTally, newRoundId, noteRound, plannedCount } from "./engine/rounds.js?v=15";
+import { stageOfAnswer } from "./engine/stats.js?v=15";
+import { loadProgress, saveProgress, downloadBackup, readBackupText } from "./storage.js?v=15";
+import { chime, setMuted } from "./audio.js?v=15";
+import { renderHome, renderStage, renderSettings, renderGate, renderParent, renderFinish } from "./ui/screens.js?v=15";
+import { renderPlay, praise } from "./ui/play.js?v=15";
+import { APP_VERSION } from "./version.js?v=15";
 
 const state = {
   view: "home",
@@ -35,6 +36,7 @@ const state = {
   parentMessage: "",
   resetArmed: false,
   stageRoundsOpen: {},
+  versionMessage: "",
 };
 
 let hold = null;
@@ -75,6 +77,7 @@ const actions = {
   autoLadder,
   showParentTab,
   toggleStageRounds,
+  loadNewVersion,
 };
 
 function draw() {
@@ -108,6 +111,7 @@ function goHome() {
   state.session = null;
   state.resetArmed = false;
   draw();
+  flushPendingReload();
 }
 
 function openStage(id) {
@@ -879,6 +883,42 @@ function showParentTab(tab) {
   draw();
 }
 
+async function serverReachable() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const res = await fetch(`./reach-check?t=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
+    return Boolean(res) && res.status < 500;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadNewVersion() {
+  const online = await serverReachable();
+  if (!online) {
+    state.versionMessage = "Kein Internet. Versuch es später nochmals.";
+    draw();
+    return;
+  }
+  state.versionMessage = "";
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.update();
+    if (globalThis.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key.startsWith("rennstrecke-")).map((key) => caches.delete(key)));
+    }
+  } catch {
+    state.versionMessage = "Kein Internet. Versuch es später nochmals.";
+    draw();
+    return;
+  }
+  window.location.reload();
+}
+
 function toggleStageRounds(stageId) {
   state.stageRoundsOpen = state.stageRoundsOpen || {};
   state.stageRoundsOpen[stageId] = !state.stageRoundsOpen[stageId];
@@ -945,25 +985,37 @@ document.addEventListener("keydown", (event) => {
   else if (keyName === "Enter") actions.key("ok");
 });
 
+let pendingReload = false;
+let reloading = false;
+
+function flushPendingReload() {
+  if (!pendingReload || reloading) return;
+  if (state.view === "play" || state.view === "finish") return;
+  reloading = true;
+  sessionStorage.setItem("rennstrecke-sw-reload", "1");
+  window.location.reload();
+}
+
 if ("serviceWorker" in navigator) {
   const reloadFlag = "rennstrecke-sw-reload";
-  let reloading = false;
   const fromReload = sessionStorage.getItem(reloadFlag) === "1";
   if (fromReload) sessionStorage.removeItem(reloadFlag);
   let shown = false;
-  window.addEventListener("pageshow", () => {
+  let registration = null;
+  const refresh = () => registration?.update().catch(() => {});
+  window.addEventListener("pageshow", (event) => {
     shown = true;
+    if (event.persisted) refresh();
   });
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (reloading) return;
     if (fromReload && !shown) return;
-    reloading = true;
-    sessionStorage.setItem(reloadFlag, "1");
-    window.location.reload();
+    pendingReload = true;
+    flushPendingReload();
   });
 
   const track = (reg) => {
-    const refresh = () => reg.update().catch(() => {});
+    registration = reg;
     refresh();
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") refresh();
@@ -971,7 +1023,7 @@ if ("serviceWorker" in navigator) {
   };
 
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").then(track).catch(() => {});
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(track).catch(() => {});
   });
 }
 

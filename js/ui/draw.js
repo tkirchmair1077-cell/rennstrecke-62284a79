@@ -1,6 +1,6 @@
-import { el, svg, bindPiece } from "./dom.js";
-import { pieceById, formatMoney } from "../engine/geld.js";
-import { clockHandAngles } from "../engine/zeit.js";
+import { el, svg, bindPiece } from "./dom.js?v=15";
+import { pieceById, formatMoney } from "../engine/geld.js?v=15";
+import { clockHandAngles } from "../engine/zeit.js?v=15";
 
 const HELMETS = { green: "#3f7d4e", blue: "#2c6f9b", orange: "#e07a2f", gold: "#e6b325", yellow: "#ffe14a" };
 const BANDS = ["var(--band-blue)", "var(--band-red)", "var(--band-black)", "var(--band-yellow)", "var(--band-green)"];

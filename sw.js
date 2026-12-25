@@ -1,10 +1,10 @@
-const CACHE = "rennstrecke-v14";
+const CACHE = "rennstrecke-v15";
 const NETWORK_MS = 3000;
 
 const ASSETS = [
   "./",
   "./index.html",
-  "./css/app.css",
+  "./css/app.css?v=15",
   "./fonts/nunito-700.woff2",
   "./fonts/nunito-800.woff2",
   "./manifest.webmanifest",
@@ -13,33 +13,34 @@ const ASSETS = [
   "./icons/icon-512.png",
   "./icons/icon-maskable.png",
   "./icons/apple-touch-icon.png",
-  "./js/app.js",
-  "./js/audio.js",
-  "./js/storage.js",
-  "./js/engine/format.js",
-  "./js/engine/rng.js",
-  "./js/engine/signature.js",
-  "./js/engine/skills.js",
-  "./js/engine/rechnen.js",
-  "./js/engine/mauern.js",
-  "./js/engine/stellenwert.js",
-  "./js/engine/geld.js",
-  "./js/engine/progress.js",
-  "./js/engine/tasks.js",
-  "./js/engine/ladder.js",
-  "./js/engine/mal.js",
-  "./js/engine/zeit.js",
-  "./js/engine/sprung.js",
-  "./js/engine/fehler.js",
-  "./js/engine/lesen.js",
-  "./js/engine/laenge.js",
-  "./js/engine/stats.js",
-  "./js/engine/rounds.js",
-  "./js/engine/climb.js",
-  "./js/ui/dom.js",
-  "./js/ui/draw.js",
-  "./js/ui/play.js",
-  "./js/ui/screens.js",
+  "./js/version.js?v=15",
+  "./js/app.js?v=15",
+  "./js/audio.js?v=15",
+  "./js/storage.js?v=15",
+  "./js/engine/format.js?v=15",
+  "./js/engine/rng.js?v=15",
+  "./js/engine/signature.js?v=15",
+  "./js/engine/skills.js?v=15",
+  "./js/engine/rechnen.js?v=15",
+  "./js/engine/mauern.js?v=15",
+  "./js/engine/stellenwert.js?v=15",
+  "./js/engine/geld.js?v=15",
+  "./js/engine/progress.js?v=15",
+  "./js/engine/tasks.js?v=15",
+  "./js/engine/ladder.js?v=15",
+  "./js/engine/mal.js?v=15",
+  "./js/engine/zeit.js?v=15",
+  "./js/engine/sprung.js?v=15",
+  "./js/engine/fehler.js?v=15",
+  "./js/engine/lesen.js?v=15",
+  "./js/engine/laenge.js?v=15",
+  "./js/engine/stats.js?v=15",
+  "./js/engine/rounds.js?v=15",
+  "./js/engine/climb.js?v=15",
+  "./js/ui/dom.js?v=15",
+  "./js/ui/draw.js?v=15",
+  "./js/ui/play.js?v=15",
+  "./js/ui/screens.js?v=15",
 ];
 
 function wantsNetwork(url, req) {
@@ -48,11 +49,23 @@ function wantsNetwork(url, req) {
   return path.endsWith(".js") || path.endsWith(".css") || path.endsWith("/index.html") || path.endsWith("/");
 }
 
+function freshRequest(req) {
+  if (req.mode === "navigate") {
+    return new Request(req.url, { cache: "no-cache", credentials: "same-origin" });
+  }
+  return new Request(req.url, {
+    cache: "no-cache",
+    credentials: "same-origin",
+    headers: req.headers,
+    redirect: "follow",
+  });
+}
+
 async function fromCache(cache, req) {
-  const hit = await cache.match(req, { ignoreSearch: true });
+  const hit = await cache.match(req);
   if (hit) return hit;
   if (req.mode === "navigate" || urlPath(req).endsWith("/")) {
-    const home = await cache.match(new URL("./index.html", self.location), { ignoreSearch: true });
+    const home = await cache.match(new URL("./index.html", self.location));
     if (home) return home;
   }
   return null;
@@ -76,7 +89,7 @@ async function networkFirst(req, cache) {
   const timeout = new Promise((resolve) => {
     timer = setTimeout(() => resolve(null), NETWORK_MS);
   });
-  const networked = fetch(req).then((res) => {
+  const networked = fetch(freshRequest(req)).then((res) => {
     clearTimeout(timer);
     putFresh(cache, req, res);
     return res.ok ? res : null;
@@ -107,7 +120,9 @@ async function cacheFirst(req, cache) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()),
+    caches.open(CACHE).then((cache) => Promise.all(
+      ASSETS.map((url) => cache.add(new Request(url, { cache: "reload" }))),
+    )).then(() => self.skipWaiting()),
   );
 });
 
@@ -124,6 +139,10 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/reach-check")) {
+    event.respondWith(fetch(req.url, { cache: "no-store" }));
+    return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     if (wantsNetwork(url, req)) return networkFirst(req, cache);

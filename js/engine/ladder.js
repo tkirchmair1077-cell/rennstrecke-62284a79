@@ -1,15 +1,15 @@
 /** Curriculum rungs on top of the existing stages. Level 1 is today's content. */
 
-import { generateRechnen } from "./rechnen.js";
-import { generateWall, solveFromBase, wallOk, revealOnePerRow } from "./mauern.js";
-import { generateStellenwert, canonical, valueOf } from "./stellenwert.js";
-import { changeCents, greedy, splitCents, SHOP_ITEMS } from "./geld.js";
-import { generateMalLadder } from "./mal.js";
-import { generateZeitLadder } from "./zeit.js";
-import { generateSprungLadder } from "./sprung.js";
-import { generateFehlerLadder } from "./fehler.js";
-import { generateLesenLadder } from "./lesen.js";
-import { generateLaengeLadder } from "./laenge.js";
+import { generateRechnen } from "./rechnen.js?v=15";
+import { generateWall, solveFromBase, wallOk, revealOnePerRow } from "./mauern.js?v=15";
+import { generateStellenwert, canonical, valueOf } from "./stellenwert.js?v=15";
+import { changeCents, greedy, splitCents, SHOP_ITEMS } from "./geld.js?v=15";
+import { generateMalLadder } from "./mal.js?v=15";
+import { generateZeitLadder } from "./zeit.js?v=15";
+import { generateSprungLadder } from "./sprung.js?v=15";
+import { generateFehlerLadder } from "./fehler.js?v=15";
+import { generateLesenLadder } from "./lesen.js?v=15";
+import { generateLaengeLadder } from "./laenge.js?v=15";
 
 export const LADDERS = {
   rechnen: [

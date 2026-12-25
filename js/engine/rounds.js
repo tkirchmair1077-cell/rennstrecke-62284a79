@@ -1,7 +1,7 @@
 /** Per-stage round history. New rounds are stored exactly; older ones are rebuilt only when the data is reliable. */
 
-import { TRACK } from "./skills.js";
-import { inferMode, stageOfAnswer } from "./stats.js";
+import { TRACK } from "./skills.js?v=15";
+import { inferMode, stageOfAnswer } from "./stats.js?v=15";
 
 const STAGE_IDS = TRACK.map((stop) => stop.id);
 const ROUND_MODES = new Set(["train", "race", "berg", "tour"]);
